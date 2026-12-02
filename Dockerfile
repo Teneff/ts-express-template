@@ -23,8 +23,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
 
 # ---- runtime: minimal image, no pnpm, no dev dependencies ----
 FROM node:${NODE_VERSION}-alpine AS runtime
-ENV NODE_ENV=production \
-    PORT=3000
+ENV PORT=3000
 WORKDIR /app
 COPY package.json ./
 COPY --from=prod-deps /app/node_modules ./node_modules

@@ -4,9 +4,9 @@ import { loadConfig } from "./config.ts";
 describe("loadConfig", () => {
   it("applies defaults for an empty environment", () => {
     expect(loadConfig({})).toEqual({
-      NODE_ENV: "development",
       PORT: 3000,
       LOG_LEVEL: "info",
+      LOG_FORMAT: "json",
       SHUTDOWN_TIMEOUT_MS: 10_000,
     });
   });
@@ -25,7 +25,7 @@ describe("loadConfig", () => {
   it.each([
     ["PORT", "not-a-number"],
     ["PORT", "70000"],
-    ["NODE_ENV", "staging"],
+    ["LOG_FORMAT", "text"],
     ["LOG_LEVEL", "verbose"],
   ])("rejects invalid %s=%s", (key, value) => {
     expect(() => loadConfig({ [key]: value })).toThrow(

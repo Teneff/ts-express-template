@@ -2,10 +2,10 @@
 
 Template for an HTTP microservice using TypeScript and Express.
 
-- **Runtime:** Node.js 24 (runs `.ts` directly via native type stripping in development)
+- **Runtime:** Node.js 24 (runs `.ts` directly via native type stripping with `pnpm dev`)
 - **Framework:** Express 5
 - **Config:** environment variables validated with [zod](https://zod.dev), `.env` support via `--env-file-if-exists`
-- **Logging:** [pino](https://getpino.io) + pino-http (JSON in production, pretty in development)
+- **Logging:** [pino](https://getpino.io) + pino-http (JSON or pretty, chosen by `LOG_FORMAT`)
 - **Tooling:** pnpm, TypeScript 7 (native compiler), ESLint (typescript-eslint, @eslint/json, @eslint/markdown), Prettier, Vitest + supertest
 - **Ops:** health/readiness endpoints, graceful shutdown, multi-stage Docker image, GitHub Actions CI
 
@@ -38,14 +38,16 @@ pnpm dev
 
 All configuration comes from environment variables, validated at startup in [`src/config.ts`](src/config.ts). The process exits with a readable error if a value is invalid.
 
-| Variable              | Default       | Description                                                  |
-| --------------------- | ------------- | ------------------------------------------------------------ |
-| `NODE_ENV`            | `development` | `development`, `test` or `production`                        |
-| `PORT`                | `3000`        | HTTP port                                                    |
-| `LOG_LEVEL`           | `info`        | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` |
-| `SHUTDOWN_TIMEOUT_MS` | `10000`       | Max time to wait for in-flight requests on SIGTERM/SIGINT    |
+The app is environment-agnostic: it never reads `NODE_ENV` or branches on an environment name. Every behavior that should differ between deployments has its own setting, and the defaults are the production-safe choice.
 
-`.env` is git-ignored; `.env.example` documents the variables. The Docker image does not read `.env` — pass variables with `docker run -e` or your orchestrator.
+| Variable              | Default | Description                                                                    |
+| --------------------- | ------- | ------------------------------------------------------------------------------ |
+| `PORT`                | `3000`  | HTTP port                                                                      |
+| `LOG_LEVEL`           | `info`  | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`                   |
+| `LOG_FORMAT`          | `json`  | `json` (newline-delimited) or `pretty` (needs the `pino-pretty` devDependency) |
+| `SHUTDOWN_TIMEOUT_MS` | `10000` | Max time to wait for in-flight requests on SIGTERM/SIGINT                      |
+
+`.env` is git-ignored; `.env.example` holds local-development values (pretty debug logs). The Docker image does not read `.env` — pass variables with `docker run -e` or your orchestrator.
 
 ## Endpoints
 
@@ -72,7 +74,7 @@ src/
 
 ### Writing TypeScript for native type stripping
 
-Source files run directly in Node during development, so:
+Source files run directly in Node with `pnpm dev`, so:
 
 - Import local files with the `.ts` extension (`import { x } from "./x.ts"`); the build rewrites them to `.js`.
 - Use `import type` for type-only imports.
