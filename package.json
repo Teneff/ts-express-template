@@ -3,18 +3,28 @@
   "private": true,
   "version": "1.0.0",
   "description": "Microservice template with TypeScript & Express",
+  "type": "module",
   "main": "dist/index.js",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "pnpm@11.29.0",
   "scripts": {
-    "start": "nodemon src/index.ts",
-    "prod": "node dist/index.js",
-    "build": "tsc",
-    "clean": "rimraf dist/",
-    "lint": "eslint --ext .js,.jsx,.ts,.tsx,.json src",
-    "test": "jest",
-    "docker:build": "docker build -t teneff-microservice -f deploy/Dockerfile .",
-    "docker:exec": "docker run -it teneff-microservice ",
-    "docker:shell": "yarn run docker:exec sh",
-    "docker:run": "docker run -d -p 3000:3000 teneff-microservice"
+    "dev": "node --watch --env-file-if-exists=.env src/index.ts",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test",
+    "docker:build": "docker build -t ts-express-template .",
+    "docker:run": "docker run --rm -p 3000:3000 ts-express-template"
   },
   "repository": {
     "type": "git",
@@ -28,36 +38,26 @@
   ],
   "author": "Stefan Tenev <stefan@teneff.com>",
   "license": "MIT",
-  "devDependencies": {
-    "@types/express": "^4.17.14",
-    "@types/jest": "^29.1.0",
-    "@types/node": "^18.7.23",
-    "@typescript-eslint/eslint-plugin": "^5.38.1",
-    "@typescript-eslint/parser": "^5.38.1",
-    "eslint": "^8.24.0",
-    "eslint-config-prettier": "^8.5.0",
-    "eslint-plugin-jest": "^27.0.4",
-    "eslint-plugin-prettier": "^4.2.1",
-    "jest": "^29.1.1",
-    "nodemon": "^2.0.20",
-    "prettier": "^2.7.1",
-    "rimraf": "^3.0.2",
-    "ts-jest": "^29.0.3",
-    "ts-node": "^10.9.1",
-    "typescript": "^4.8.4"
-  },
   "dependencies": {
-    "express": "^4.18.1"
+    "express": "^5.3.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "zod": "^4.6.7"
   },
-  "jest": {
-    "preset": "ts-jest",
-    "transform": {
-      "^.+\\.(ts|tsx)$": [
-        "ts-jest",
-        {
-          "tsConfig": "tsconfig.test.json"
-        }
-      ]
-    }
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.4",
+    "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/eslint-plugin": "^1.6.28",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "pino-pretty": "^13.2.0",
+    "prettier": "^3.10.1",
+    "supertest": "^7.3.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   }
 }

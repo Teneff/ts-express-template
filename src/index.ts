@@ -1,4 +1,4 @@
-import app from "./app";
+import app from "./app.ts";
 export const port = Number(process.env.PORT_APP) || 3000;
 
 app.listen(port, () => {
