@@ -45,7 +45,7 @@ Node 24, TypeScript, Express 5, pino, zod, pnpm, Vitest + supertest, ESLint, Pre
 - Therefore **only erasable syntax**: no `enum`, `namespace` or constructor parameter properties (`erasableSyntaxOnly` enforces it). Violations would crash the app at startup.
 - **Import local files with the `.ts` extension** (`import { x } from "./x.ts"`) and use `import type` for type-only imports (`verbatimModuleSyntax`).
 - `pnpm typecheck` is the only type gate (it never emits), so run it, or `pnpm check`, before finishing.
-- Two TypeScript versions are installed on purpose: `typescript-7` (the alias used by `pnpm typecheck`) and `typescript` 6.x (needed by typescript-eslint). Don't "fix" this until typescript-eslint supports a stable TS 7.
+- Two TypeScript versions are installed on purpose, as the TypeScript team recommends: `@typescript/native` is TypeScript 7 and provides the `tsc` that `pnpm typecheck` runs; `typescript` is the TypeScript 6 compatibility package (`@typescript/typescript6`), needed only by typescript-eslint, which imports it by that name. Don't rename them or drop TypeScript 6 until typescript-eslint supports TypeScript 7.
 
 ### 3. Module-scope singletons, no factories
 

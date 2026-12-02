@@ -122,7 +122,9 @@ Node runs the sources directly — in `pnpm dev`, `pnpm start` and the Docker im
 
 ### Two TypeScript versions
 
-`pnpm typecheck` uses **TypeScript 7** (the native compiler), installed as the `typescript-7` alias. The `typescript` package stays on **6.0** because typescript-eslint needs the classic JavaScript compiler API, which TypeScript 7.0 doesn't ship. Once typescript-eslint supports a stable TypeScript 7 release, `typescript` can move to 7 and the alias can go.
+`pnpm typecheck` runs `tsc` from **TypeScript 7** (the native compiler), installed under the `@typescript/native` alias. The `typescript` package is **TypeScript 6** (`@typescript/typescript6`), kept only because typescript-eslint imports the classic JavaScript compiler API, which TypeScript 7.0 doesn't ship. This is the side-by-side setup [recommended by the TypeScript team](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/). [`pnpm-workspace.yaml`](pnpm-workspace.yaml) allows typescript-eslint's optional `@typescript/native` peer (which asks for 7.1+) to be 7.0. Once typescript-eslint supports TypeScript 7, the TypeScript 6 package can go.
+
+In VS Code, the recommended **TypeScript (Native Preview)** extension (`TypeScriptTeam.native-preview`) makes the editor use TypeScript 7 as well.
 
 ## Docker
 

@@ -1,0 +1,5 @@
+# typescript-eslint declares an optional peer on @typescript/native for TypeScript 7.1+;
+# allow the 7.0 release installed for `pnpm typecheck` until then.
+peerDependencyRules:
+  allowedVersions:
+    "@typescript/native": "7"
