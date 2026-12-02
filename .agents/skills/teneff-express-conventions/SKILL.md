@@ -1,11 +1,29 @@
 ---
 name: teneff-express-conventions
-description: Principles and conventions of this TypeScript + Express microservice template. Use when adding or changing routes, middlewares, errors, configuration, logging, tests, Docker or tooling in this repo, or when reviewing a change to it.
+description: Principles and conventions of the Teneff TypeScript + Express microservice template (Teneff/ts-express-template) and the services built from it. Use when adding or changing routes, middlewares, errors, configuration, logging, tests, Docker or tooling in such a service, or when reviewing a change to one.
 ---
 
 # Teneff Express conventions
 
-A small Express 5 microservice template. These principles are deliberate: follow them when writing code here, and say so if a change needs to break one.
+These are the principles of the [Teneff/ts-express-template](https://github.com/Teneff/ts-express-template) Express 5 microservice template. They apply to the template and to every service created from it. They are deliberate: follow them when writing code, and say so if a change needs to break one.
+
+Paths below (`src/config.ts`, `src/errors/`...) are relative to the service's root. If the service you are working in has drifted from this layout, follow its existing structure and point out where it differs, rather than restructuring it unasked.
+
+## Reference implementation
+
+The template repository is the canonical example of every rule here. When unsure how a rule looks in code, read the matching file there instead of guessing:
+
+- Wiring order: [`src/app.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/app.ts)
+- Configuration schema: [`src/config.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/config.ts)
+- Error class: [`src/errors/ValidationError.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/errors/ValidationError.ts)
+- Error-to-status mapping: [`src/middlewares/errorHandler.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/middlewares/errorHandler.ts)
+- Router: [`src/routes/health.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/routes/health.ts)
+- Graceful shutdown: [`src/index.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/index.ts)
+- Logger: [`src/logger.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/logger.ts)
+- Docker image: [`Dockerfile`](https://github.com/Teneff/ts-express-template/blob/master/Dockerfile)
+- Quality gate: [`package.json`](https://github.com/Teneff/ts-express-template/blob/master/package.json) scripts and [`.github/workflows/ci.yml`](https://github.com/Teneff/ts-express-template/blob/master/.github/workflows/ci.yml)
+
+Install this skill into another project with `npx skills add Teneff/ts-express-template --skill teneff-express-conventions`, and refresh it with `npx skills update`.
 
 ## Stack
 
@@ -57,7 +75,7 @@ src/
 
 - A file exporting a class is named exactly like the class, in PascalCase: `ValidationError.ts`.
 - Every other file is camelCase: `errorHandler.ts`, `requestLogger.ts`. Never kebab-case.
-- Case-only renames: this repo is developed on case-insensitive macOS, so use a two-step `git mv` via a temporary name.
+- Case-only renames: on case-insensitive file systems (the macOS default), use a two-step `git mv` via a temporary name.
 
 ### 6. Errors describe what happened; the handler decides the status
 
