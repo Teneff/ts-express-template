@@ -2,7 +2,7 @@
 
 Template for an HTTP microservice using TypeScript and Express.
 
-- **Runtime:** Node.js 24 (runs `.ts` directly via native type stripping with `pnpm dev`)
+- **Runtime:** Node.js 24 (runs the `.ts` sources directly via native type stripping — there is no build step)
 - **Framework:** Express 5
 - **Config:** environment variables validated with [zod](https://zod.dev), `.env` and `.env.secret` files via `--env-file-if-exists`
 - **Logging:** [pino](https://getpino.io) + pino-http (JSON or pretty, chosen by `LOG_FORMAT`)
@@ -19,19 +19,17 @@ pnpm dev
 
 ## Scripts
 
-| Script              | Description                                                           |
-| ------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`          | Run from source with `node --watch`, loading `.env` and `.env.secret` |
-| `pnpm build`        | Compile to `dist/`                                                    |
-| `pnpm start`        | Run the compiled app from `dist/`, loading `.env` and `.env.secret`   |
-| `pnpm clean`        | Remove `dist/`                                                        |
-| `pnpm typecheck`    | Type-check sources, tests and config files                            |
-| `pnpm lint`         | Lint TS, JSON and Markdown with ESLint (`lint:fix` to auto-fix)       |
-| `pnpm format`       | Format with Prettier (`format:check` to verify)                       |
-| `pnpm test`         | Run tests once (`test:watch`, `test:coverage`)                        |
-| `pnpm check`        | typecheck + lint + format check + tests — what CI runs                |
-| `pnpm docker:build` | Build the Docker image                                                |
-| `pnpm docker:run`   | Run the Docker image on port 3000                                     |
+| Script              | Description                                                              |
+| ------------------- | ------------------------------------------------------------------------ |
+| `pnpm dev`          | Run `src/index.ts` with `node --watch`, loading `.env` and `.env.secret` |
+| `pnpm start`        | Run `src/index.ts` once, loading `.env` and `.env.secret`                |
+| `pnpm typecheck`    | Type-check sources, tests and config files                               |
+| `pnpm lint`         | Lint TS, JSON and Markdown with ESLint (`lint:fix` to auto-fix)          |
+| `pnpm format`       | Format with Prettier (`format:check` to verify)                          |
+| `pnpm test`         | Run tests once (`test:watch`, `test:coverage`)                           |
+| `pnpm check`        | typecheck + lint + format check + tests — what CI runs                   |
+| `pnpm docker:build` | Build the Docker image                                                   |
+| `pnpm docker:run`   | Run the Docker image on port 3000                                        |
 
 ## Configuration
 
@@ -116,15 +114,15 @@ src/
 
 ### Writing TypeScript for native type stripping
 
-Source files run directly in Node with `pnpm dev`, so:
+Node runs the sources directly — in `pnpm dev`, `pnpm start` and the Docker image — so:
 
-- Import local files with the `.ts` extension (`import { x } from "./x.ts"`); the build rewrites them to `.js`.
+- Import local files with the `.ts` extension (`import { x } from "./x.ts"`) (Node does not resolve extensionless imports).
 - Use `import type` for type-only imports.
 - Only erasable syntax is allowed: no `enum`, `namespace` or constructor parameter properties. The compiler enforces this (`erasableSyntaxOnly`).
 
 ### Two TypeScript versions
 
-`pnpm typecheck` and `pnpm build` use **TypeScript 7** (the native compiler), installed as the `typescript-7` alias. The `typescript` package stays on **6.0** because typescript-eslint needs the classic JavaScript compiler API, which TypeScript 7.0 doesn't ship. Once typescript-eslint supports a stable TypeScript 7 release, `typescript` can move to 7 and the alias can go.
+`pnpm typecheck` uses **TypeScript 7** (the native compiler), installed as the `typescript-7` alias. The `typescript` package stays on **6.0** because typescript-eslint needs the classic JavaScript compiler API, which TypeScript 7.0 doesn't ship. Once typescript-eslint supports a stable TypeScript 7 release, `typescript` can move to 7 and the alias can go.
 
 ## Docker
 
@@ -133,7 +131,7 @@ pnpm docker:build
 pnpm docker:run
 ```
 
-The [`Dockerfile`](Dockerfile) is multi-stage: it compiles in a build stage and ships only `dist/` plus production dependencies on `node:24-alpine`, running as the unprivileged `node` user with a `HEALTHCHECK` on `/health`. The app is started with `node` directly so it receives `SIGTERM` and shuts down gracefully.
+The [`Dockerfile`](Dockerfile) is multi-stage: it installs production dependencies in one stage and ships them with `src/` on `node:24-alpine`, with no compile step, running as the unprivileged `node` user with a `HEALTHCHECK` on `/health`. The app is started with `node src/index.ts` directly so it receives `SIGTERM` and shuts down gracefully.
 
 ## Debugging (VS Code)
 

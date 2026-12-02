@@ -1,7 +1,5 @@
 *
 !package.json
 !pnpm-lock.yaml
-!tsconfig.json
-!tsconfig.build.json
 !src/
 src/**/*.test.ts

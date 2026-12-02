@@ -1,5 +1,5 @@
 {
-  // Type-checks everything (src, tests, config files). Emitting is done by tsconfig.build.json.
+  // Type-checks everything (src, tests, config files). Nothing is compiled: Node runs the .ts sources directly.
   "compilerOptions": {
     "target": "es2024",
     "lib": ["es2024"],
@@ -8,11 +8,10 @@
     "types": ["node"],
 
     // Source runs directly in Node via type stripping, so only erasable syntax is allowed
-    // (no enums, namespaces or parameter properties) and imports use `.ts` extensions,
-    // which tsc rewrites to `.js` on build.
+    // (no enums, namespaces or parameter properties) and imports use `.ts` extensions.
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
-    "rewriteRelativeImportExtensions": true,
+    "allowImportingTsExtensions": true,
 
     "strict": true,
     "noUncheckedIndexedAccess": true,

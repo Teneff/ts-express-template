@@ -27,7 +27,6 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run format:check
       - run: pnpm run test:coverage
-      - run: pnpm run build
 
   docker:
     runs-on: ubuntu-latest
