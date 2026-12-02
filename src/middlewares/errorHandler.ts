@@ -24,7 +24,7 @@ const statusByError: readonly (readonly [ErrorClass, number])[] = [
 
 export const errorHandler: ErrorRequestHandler = (
   err: unknown,
-  _req,
+  req,
   res,
   next,
 ) => {
@@ -39,7 +39,9 @@ export const errorHandler: ErrorRequestHandler = (
     res.err = err instanceof Error ? err : new Error(String(err));
   }
 
-  res.status(status).json({ error: { message } });
+  // The ID set by requestLogger, so a client can quote it and the request can be found in the logs.
+  const requestId = typeof req.id === "string" ? req.id : undefined;
+  res.status(status).json({ error: { message, requestId } });
 };
 
 function toClientError(err: unknown): { status: number; message: string } {

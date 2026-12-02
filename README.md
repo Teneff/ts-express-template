@@ -62,7 +62,7 @@ The Docker image reads neither file — pass variables with `docker run -e` or y
 | GET    | `/health` | Liveness — the process is up                                       |
 | GET    | `/ready`  | Readiness — `503` while shutting down or when `isReady()` is false |
 
-Errors are returned as `{ "error": { "message": "..." } }`. Unknown routes return a `404`.
+Errors are returned as `{ "error": { "message": "...", "requestId": "..." } }`. Unknown routes return a `404`. Every response carries an `X-Request-Id` header (see [Request IDs](#request-ids)).
 
 ## Errors
 
@@ -102,6 +102,36 @@ To add a new kind of failure, create a class in `src/errors/` following the same
 ### Authentication and authorization
 
 The template doesn't choose an authentication method, but it fixes where one goes. Authentication is a **middleware** in `src/middlewares/`, never code inside route handlers. It verifies the credentials, stores the result on `res.locals`, and throws `UnauthorizedError` (401) when they are missing or invalid. Checks of what an authenticated client may do throw `ForbiddenError` (403). Mount the middleware in [`src/app.ts`](src/app.ts) in front of the routers it protects, after the health routes so `/health` and `/ready` stay open to the orchestrator.
+
+## Request IDs
+
+Every request gets an ID, which ties together what the client sees and what the service logged:
+
+- If the request arrives with an `X-Request-Id` header, the service **reuses** it. The gateway in front of the service, or the service calling this one, sets it so a single ID follows the request across services. To keep logs and headers clean, only IDs of 1–128 letters, digits, `_`, `-`, `.` and `:` are reused.
+- Otherwise the service **generates** a UUID.
+- The ID is returned in the `X-Request-Id` response header on every response, and as `requestId` in error bodies.
+- Every log line of the request has it as `req.id`.
+
+**Tracing a failed request:** a client that gets an error reports its `requestId`, for example:
+
+```json
+{
+  "error": {
+    "message": "Internal Server Error",
+    "requestId": "0f8e3c1a-5b2d-4c6e-9a7f-1d2e3f4a5b6c"
+  }
+}
+```
+
+Search the logs for that `req.id` to find the request, including the stack of a `500`. With JSON logs:
+
+```sh
+grep '"id":"0f8e3c1a-5b2d-4c6e-9a7f-1d2e3f4a5b6c"' service.log
+```
+
+In a log platform, filter on the `req.id` field. When calling another service, forward the ID by sending `X-Request-Id: <req.id>`, so that service logs the same ID.
+
+The ID is generated in [`src/middlewares/requestLogger.ts`](src/middlewares/requestLogger.ts) (pino-http's `genReqId`).
 
 ## Project layout
 
@@ -143,7 +173,7 @@ The [`Dockerfile`](Dockerfile) is multi-stage: it installs production dependenci
 
 ### Behind a gateway
 
-The service is meant to run behind a gateway or ingress, which handles the concerns that are the same for every service: TLS termination, security headers, CORS and rate limiting. The app deliberately has no middleware for them (no `helmet`, `cors` or rate limiter), so configure them in the gateway rather than in each service.
+The service is meant to run behind a gateway or ingress, which handles the concerns that are the same for every service: TLS termination, security headers, CORS and rate limiting. It should also set an `X-Request-Id` header on incoming requests, which the service reuses (see [Request IDs](#request-ids)). The app deliberately has no middleware for them (no `helmet`, `cors` or rate limiter), so configure them in the gateway rather than in each service.
 
 ## AI assistants
 

@@ -1,9 +1,8 @@
 import express from "express";
-import { pino } from "pino";
-import { pinoHttp } from "pino-http";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { errorHandler } from "./errorHandler.ts";
+import { requestLogger } from "./requestLogger.ts";
 import {
   ConflictError,
   ForbiddenError,
@@ -14,7 +13,7 @@ import {
 
 function appWithRoute(handler: express.RequestHandler): express.Express {
   const app = express();
-  app.use(pinoHttp({ logger: pino({ level: "silent" }) }));
+  app.use(requestLogger);
   app.use(express.json());
   app.post("/test", handler);
   app.use(errorHandler);
@@ -37,7 +36,10 @@ describe("errorHandler", () => {
 
     expect(res.status).toBe(status);
     expect(res.body).toEqual({
-      error: { message: new ErrorType().message },
+      error: {
+        message: new ErrorType().message,
+        requestId: res.headers["x-request-id"],
+      },
     });
   });
 
@@ -51,7 +53,10 @@ describe("errorHandler", () => {
 
     expect(res.status).toBe(404);
     expect(res.body).toEqual({
-      error: { message: "The requested resource was not found" },
+      error: {
+        message: "The requested resource was not found",
+        requestId: res.headers["x-request-id"],
+      },
     });
   });
 
@@ -63,7 +68,12 @@ describe("errorHandler", () => {
     const res = await request(app).post("/test");
 
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: { message: "Internal Server Error" } });
+    expect(res.body).toEqual({
+      error: {
+        message: "Internal Server Error",
+        requestId: res.headers["x-request-id"],
+      },
+    });
   });
 
   it("returns 500 for thrown non-Error values", async () => {
@@ -75,7 +85,12 @@ describe("errorHandler", () => {
     const res = await request(app).post("/test");
 
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: { message: "Internal Server Error" } });
+    expect(res.body).toEqual({
+      error: {
+        message: "Internal Server Error",
+        requestId: res.headers["x-request-id"],
+      },
+    });
   });
 
   it("handles rejected promises from async handlers", async () => {
@@ -90,7 +105,22 @@ describe("errorHandler", () => {
     expect(res.body).toEqual({
       error: {
         message: "The request conflicts with the current state of a resource",
+        requestId: res.headers["x-request-id"],
       },
+    });
+  });
+
+  it("omits the request ID when no request logger assigned one", async () => {
+    const app = express();
+    app.post("/test", () => {
+      throw new NotFoundError();
+    });
+    app.use(errorHandler);
+
+    const res = await request(app).post("/test");
+
+    expect(res.body).toEqual({
+      error: { message: "The requested resource was not found" },
     });
   });
 

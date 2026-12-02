@@ -15,6 +15,12 @@ describe("app", () => {
     expect(res.text).toBe("Hello world!");
   });
 
+  it("returns a request ID on every response", async () => {
+    const res = await request(app).get("/health");
+
+    expect(res.headers).toHaveProperty("x-request-id");
+  });
+
   it("does not expose the x-powered-by header", async () => {
     const res = await request(app).get("/");
 
@@ -51,7 +57,10 @@ describe("app", () => {
 
       expect(res.status).toBe(404);
       expect(res.body).toEqual({
-        error: { message: "The requested resource was not found" },
+        error: {
+          message: "The requested resource was not found",
+          requestId: res.headers["x-request-id"],
+        },
       });
     });
 
