@@ -6,7 +6,7 @@ Template for an HTTP microservice using TypeScript and Express.
 - **Framework:** Express 5
 - **Config:** environment variables validated with [zod](https://zod.dev), `.env` support via `--env-file-if-exists`
 - **Logging:** [pino](https://getpino.io) + pino-http (JSON in production, pretty in development)
-- **Tooling:** pnpm, TypeScript, ESLint (typescript-eslint, @eslint/json, @eslint/markdown), Prettier, Vitest + supertest
+- **Tooling:** pnpm, TypeScript 7 (native compiler), ESLint (typescript-eslint, @eslint/json, @eslint/markdown), Prettier, Vitest + supertest
 - **Ops:** health/readiness endpoints, graceful shutdown, multi-stage Docker image, GitHub Actions CI
 
 ## Getting started
@@ -77,6 +77,10 @@ Source files run directly in Node during development, so:
 - Import local files with the `.ts` extension (`import { x } from "./x.ts"`); the build rewrites them to `.js`.
 - Use `import type` for type-only imports.
 - Only erasable syntax is allowed: no `enum`, `namespace` or constructor parameter properties. The compiler enforces this (`erasableSyntaxOnly`).
+
+### Two TypeScript versions
+
+`pnpm typecheck` and `pnpm build` use **TypeScript 7** (the native compiler), installed as the `typescript-7` alias. The `typescript` package stays on **6.0** because typescript-eslint needs the classic JavaScript compiler API, which TypeScript 7.0 doesn't ship. Once typescript-eslint supports a stable TypeScript 7 release, `typescript` can move to 7 and the alias can go.
 
 ## Docker
 

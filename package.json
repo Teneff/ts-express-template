@@ -12,9 +12,9 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/index.ts",
     "start": "node --env-file-if-exists=.env dist/index.js",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node node_modules/typescript-7/bin/tsc -p tsconfig.build.json",
     "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
-    "typecheck": "tsc",
+    "typecheck": "node node_modules/typescript-7/bin/tsc",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -59,6 +59,7 @@
     "prettier": "^3.10.1",
     "supertest": "^7.3.2",
     "typescript": "~6.0.3",
+    "typescript-7": "npm:typescript@^7.0.2",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
   }
