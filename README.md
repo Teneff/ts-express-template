@@ -6,7 +6,7 @@ Template for an HTTP microservice using TypeScript and Express.
 - **Framework:** Express 5
 - **Config:** environment variables validated with [zod](https://zod.dev), `.env` support via `--env-file-if-exists`
 - **Logging:** [pino](https://getpino.io) + pino-http (JSON in production, pretty in development)
-- **Tooling:** pnpm, TypeScript, ESLint (typescript-eslint), Prettier, Vitest + supertest
+- **Tooling:** pnpm, TypeScript, ESLint (typescript-eslint, @eslint/json, @eslint/markdown), Prettier, Vitest + supertest
 - **Ops:** health/readiness endpoints, graceful shutdown, multi-stage Docker image, GitHub Actions CI
 
 ## Getting started
@@ -20,19 +20,19 @@ pnpm dev
 
 ## Scripts
 
-| Script              | Description                                                    |
-| ------------------- | -------------------------------------------------------------- |
-| `pnpm dev`          | Run from source with `node --watch`, loading `.env` if present |
-| `pnpm build`        | Compile to `dist/`                                             |
-| `pnpm start`        | Run the compiled app from `dist/`, loading `.env` if present   |
-| `pnpm clean`        | Remove `dist/`                                                 |
-| `pnpm typecheck`    | Type-check sources, tests and config files                     |
-| `pnpm lint`         | Lint with ESLint (`lint:fix` to auto-fix)                      |
-| `pnpm format`       | Format with Prettier (`format:check` to verify)                |
-| `pnpm test`         | Run tests once (`test:watch`, `test:coverage`)                 |
-| `pnpm check`        | typecheck + lint + format check + tests — what CI runs         |
-| `pnpm docker:build` | Build the Docker image                                         |
-| `pnpm docker:run`   | Run the Docker image on port 3000                              |
+| Script              | Description                                                     |
+| ------------------- | --------------------------------------------------------------- |
+| `pnpm dev`          | Run from source with `node --watch`, loading `.env` if present  |
+| `pnpm build`        | Compile to `dist/`                                              |
+| `pnpm start`        | Run the compiled app from `dist/`, loading `.env` if present    |
+| `pnpm clean`        | Remove `dist/`                                                  |
+| `pnpm typecheck`    | Type-check sources, tests and config files                      |
+| `pnpm lint`         | Lint TS, JSON and Markdown with ESLint (`lint:fix` to auto-fix) |
+| `pnpm format`       | Format with Prettier (`format:check` to verify)                 |
+| `pnpm test`         | Run tests once (`test:watch`, `test:coverage`)                  |
+| `pnpm check`        | typecheck + lint + format check + tests — what CI runs          |
+| `pnpm docker:build` | Build the Docker image                                          |
+| `pnpm docker:run`   | Run the Docker image on port 3000                               |
 
 ## Configuration
 
@@ -59,7 +59,7 @@ Unknown routes return a JSON `404`. Errors are returned as `{ "error": { "messag
 
 ## Project layout
 
-```
+```text
 src/
   index.ts    entry point: config, logger, server, graceful shutdown
   app.ts      createApp() — builds the Express app (used by tests without listening)
