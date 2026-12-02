@@ -64,5 +64,14 @@ describe("app", () => {
       expect(res.status).toBe(400);
       expect(res.body).toHaveProperty("error.message");
     });
+
+    it("returns 413 for bodies over BODY_LIMIT", async () => {
+      const res = await request(app)
+        .post("/")
+        .set("content-type", "application/json")
+        .send(JSON.stringify({ data: "x".repeat(200 * 1024) }));
+
+      expect(res.status).toBe(413);
+    });
   });
 });

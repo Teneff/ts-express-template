@@ -2,6 +2,7 @@ import express from "express";
 import { pinoHttp } from "pino-http";
 import { errorHandler, notFoundHandler } from "./errorHandler.ts";
 import { HEALTH_PATHS, healthRouter } from "./health.ts";
+import { config } from "./config.ts";
 import { logger } from "./logger.ts";
 import { isReady } from "./readiness.ts";
 
@@ -22,7 +23,7 @@ app.use(
     },
   }),
 );
-app.use(express.json({ limit: "100kb" }));
+app.use(express.json({ limit: config.BODY_LIMIT }));
 
 app.use(healthRouter({ isReady }));
 

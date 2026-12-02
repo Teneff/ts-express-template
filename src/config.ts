@@ -7,6 +7,14 @@ const configSchema = z.object({
     .default("info"),
   // `pretty` requires pino-pretty, a devDependency — it is not installed in the Docker image.
   LOG_FORMAT: z.enum(["json", "pretty"]).default("json"),
+  // Maximum request body size, in the format accepted by the `bytes` package: "100kb", "1mb", "2048".
+  BODY_LIMIT: z
+    .string()
+    .regex(
+      /^\d+(\.\d+)?\s*(b|kb|mb|gb)?$/i,
+      'Expected a size like "100kb" or "1mb"',
+    )
+    .default("100kb"),
   SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
 });
 

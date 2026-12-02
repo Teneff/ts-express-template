@@ -45,6 +45,7 @@ The app is environment-agnostic: it never reads `NODE_ENV` or branches on an env
 | `PORT`                | `3000`  | HTTP port                                                                      |
 | `LOG_LEVEL`           | `info`  | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`                   |
 | `LOG_FORMAT`          | `json`  | `json` (newline-delimited) or `pretty` (needs the `pino-pretty` devDependency) |
+| `BODY_LIMIT`          | `100kb` | Max request body size, e.g. `100kb` or `1mb`                                   |
 | `SHUTDOWN_TIMEOUT_MS` | `10000` | Max time to wait for in-flight requests on SIGTERM/SIGINT                      |
 
 `.env` is git-ignored; `.env.example` holds local-development values (pretty debug logs). The Docker image does not read `.env` — pass variables with `docker run -e` or your orchestrator.

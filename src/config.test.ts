@@ -7,6 +7,7 @@ describe("loadConfig", () => {
       PORT: 3000,
       LOG_LEVEL: "info",
       LOG_FORMAT: "json",
+      BODY_LIMIT: "100kb",
       SHUTDOWN_TIMEOUT_MS: 10_000,
     });
   });
@@ -27,6 +28,7 @@ describe("loadConfig", () => {
     ["PORT", "70000"],
     ["LOG_FORMAT", "text"],
     ["LOG_LEVEL", "verbose"],
+    ["BODY_LIMIT", "lots"],
   ])("rejects invalid %s=%s", (key, value) => {
     expect(() => loadConfig({ [key]: value })).toThrow(
       /Invalid environment configuration/,
