@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { ConflictError, NotFoundError, ValidationError } from "./index.ts";
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+  ValidationError,
+} from "./index.ts";
 
 describe.each([
   [ConflictError, "The request conflicts with the current state of a resource"],
+  [
+    ForbiddenError,
+    "The authenticated client is not allowed to perform this action",
+  ],
   [NotFoundError, "The requested resource was not found"],
+  [UnauthorizedError, "The request lacks valid authentication credentials"],
   [ValidationError, "The request contains invalid data"],
 ])("%o", (ErrorType, message) => {
   it("is an Error named after its class", () => {

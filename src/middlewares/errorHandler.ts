@@ -1,7 +1,9 @@
 import type { ErrorRequestHandler } from "express";
 import {
   ConflictError,
+  ForbiddenError,
   NotFoundError,
+  UnauthorizedError,
   ValidationError,
 } from "../errors/index.ts";
 
@@ -14,6 +16,8 @@ type ErrorClass = abstract new (...args: never[]) => Error;
  */
 const statusByError: readonly (readonly [ErrorClass, number])[] = [
   [ValidationError, 400],
+  [UnauthorizedError, 401],
+  [ForbiddenError, 403],
   [NotFoundError, 404],
   [ConflictError, 409],
 ];

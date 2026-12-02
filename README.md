@@ -83,11 +83,13 @@ export class ConflictError extends Error {
 throw new ConflictError({ cause: dbError });
 ```
 
-| Error             | Status | Message                                                    |
-| ----------------- | ------ | ---------------------------------------------------------- |
-| `ValidationError` | `400`  | The request contains invalid data                          |
-| `NotFoundError`   | `404`  | The requested resource was not found                       |
-| `ConflictError`   | `409`  | The request conflicts with the current state of a resource |
+| Error               | Status | Message                                                        |
+| ------------------- | ------ | -------------------------------------------------------------- |
+| `ValidationError`   | `400`  | The request contains invalid data                              |
+| `UnauthorizedError` | `401`  | The request lacks valid authentication credentials             |
+| `ForbiddenError`    | `403`  | The authenticated client is not allowed to perform this action |
+| `NotFoundError`     | `404`  | The requested resource was not found                           |
+| `ConflictError`     | `409`  | The request conflicts with the current state of a resource     |
 
 The error handler in [`src/middlewares/errorHandler.ts`](src/middlewares/errorHandler.ts) decides the response. It holds a single `statusByError` table that maps error classes to status codes:
 
@@ -96,6 +98,10 @@ The error handler in [`src/middlewares/errorHandler.ts`](src/middlewares/errorHa
 - **Anything else** returns a generic `500`. The message is hidden from the client, and the error is logged with its stack.
 
 To add a new kind of failure, create a class in `src/errors/` following the same pattern, export it from `src/errors/index.ts`, and add it to `statusByError`.
+
+### Authentication and authorization
+
+The template doesn't choose an authentication method, but it fixes where one goes. Authentication is a **middleware** in `src/middlewares/`, never code inside route handlers. It verifies the credentials, stores the result on `res.locals`, and throws `UnauthorizedError` (401) when they are missing or invalid. Checks of what an authenticated client may do throw `ForbiddenError` (403). Mount the middleware in [`src/app.ts`](src/app.ts) in front of the routers it protects, after the health routes so `/health` and `/ready` stay open to the orchestrator.
 
 ## Project layout
 

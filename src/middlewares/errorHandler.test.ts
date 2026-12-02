@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import { errorHandler } from "./errorHandler.ts";
 import {
   ConflictError,
+  ForbiddenError,
   NotFoundError,
+  UnauthorizedError,
   ValidationError,
 } from "../errors/index.ts";
 
@@ -22,6 +24,8 @@ function appWithRoute(handler: express.RequestHandler): express.Express {
 describe("errorHandler", () => {
   it.each([
     [ValidationError, 400],
+    [UnauthorizedError, 401],
+    [ForbiddenError, 403],
     [NotFoundError, 404],
     [ConflictError, 409],
   ])("maps %o to %i with its message", async (ErrorType, status) => {

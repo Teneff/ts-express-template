@@ -105,6 +105,13 @@ src/
 - **Throw; never build an error response inline.** Route handlers don't call `res.status(4xx).json(...)`. They `throw` one of the error classes and let `errorHandler` pick the status and body.
 - Express 5 forwards both synchronous throws and rejected promises from `async` handlers to the error handler, so don't wrap handlers in `try`/`catch` or call `next(err)` just to propagate errors. Wrap an error only to translate it into a domain error, passing the original as `cause`.
 
+#### Authentication and authorization
+
+- **Authentication is a middleware**, never code inside route handlers: a module-scope const in `src/middlewares/` that verifies credentials, stores the result on `res.locals`, and throws `UnauthorizedError` (401) when they are missing or invalid.
+- Mount it in `src/app.ts` in front of the routers it protects, after `healthRouter`, so `/health` and `/ready` stay unauthenticated.
+- Permission checks throw `ForbiddenError` (403). Keep them in a middleware when they depend only on the route, and in the handler when they depend on the loaded resource.
+- Secrets used for verification (keys, client secrets) are settings in `src/config.ts`, with their local values in `.env.secret`.
+
 #### Validating request input
 
 - Validate `req.body`, `req.params` and `req.query` with zod **inside the handler**, using a schema defined in module scope next to the router. Don't add a validation middleware or a `validate(schema)` helper.
@@ -147,6 +154,8 @@ src/
 **Add a route:** create `src/routes/<name>.ts` exporting `<name>Router = Router()` defined in module scope, validate any request input with zod inside the handler, signal failures by throwing error classes, re-export it from `src/routes/index.ts`, `app.use` it in `src/app.ts` before `notFoundHandler`, add a test, update the README endpoints table.
 
 **Add a middleware:** create `src/middlewares/<name>.ts` exporting a module-scope const, re-export from `src/middlewares/index.ts`, wire it in `src/app.ts` in the right order, add `<name>.test.ts`.
+
+**Add authentication:** create the middleware in `src/middlewares/` that throws `UnauthorizedError`, add its settings to `src/config.ts` (secrets in `.env.secret`), wire it in `src/app.ts` after `healthRouter` and before the protected routers, test both the 401 and the authenticated path, and document it in the README.
 
 **Add a failure type:** create `src/errors/<ClassName>.ts` following the pattern above, export it from `src/errors/index.ts`, add one row to `statusByError`, add tests, update the README errors table.
 
