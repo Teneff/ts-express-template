@@ -135,7 +135,7 @@ The [`Dockerfile`](Dockerfile) is multi-stage: it installs production dependenci
 
 ## AI assistants
 
-The principles behind this template — environment-agnostic configuration, running TypeScript without a build, module-scope singletons, error handling, file naming and the directory layout — are written up as a Claude Code skill in [`.claude/skills/ts-express-conventions/SKILL.md`](.claude/skills/ts-express-conventions/SKILL.md). It is also the quickest summary of the conventions for human contributors.
+The principles behind this template — environment-agnostic configuration, running TypeScript without a build, module-scope singletons, error handling, file naming and the directory layout — are written up as a Claude Code skill in [`.claude/skills/teneff-express-conventions/SKILL.md`](.claude/skills/teneff-express-conventions/SKILL.md). It is also the quickest summary of the conventions for human contributors.
 
 ## Debugging (VS Code)
 
