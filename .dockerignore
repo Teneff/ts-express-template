@@ -1,3 +1,7 @@
-# files to exclude from Host OS
-dist/
-node_modules/
+*
+!package.json
+!pnpm-lock.yaml
+!tsconfig.json
+!tsconfig.build.json
+!src/
+src/**/*.test.ts
