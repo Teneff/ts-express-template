@@ -98,7 +98,7 @@ src/
 - Messages are fixed on purpose: the client gets the class's generic message, never per-request details (such as which field failed validation). Those details travel in `cause`. Don't add a `message` or `details` parameter to an error class.
 - **`src/middlewares/errorHandler.ts` owns the mapping** from error class to status in the single `statusByError` table (`instanceof`, first match wins, so subclasses inherit their parent's status).
 - Mapped errors send their message to the client. Errors from Express itself and its body parser (`http-errors`) keep their own status and message only when they are flagged `expose: true` (client errors such as malformed JSON or an oversized body). **Anything else is a generic 500** whose message is hidden from the client and logged with its stack.
-- Responses always have the shape `{ "error": { "message": "...", "requestId": "..." } }`.
+- Error responses always have the shape `{ "error": { "message": "..." } }` and nothing else. Metadata such as the request ID goes in headers, never in the body.
 
 #### Signaling a failure from a handler
 
@@ -134,7 +134,7 @@ src/
 
 - pino via `src/logger.ts`; `LOG_FORMAT` selects `json` (default) or `pretty` (needs the `pino-pretty` devDependency, which is absent from the Docker image and fails fast with a clear message).
 - Secrets are redacted (`authorization`, `cookie`, `set-cookie`). Health and readiness requests are not logged. 4xx logs at `warn`, 5xx at `error`.
-- **Request IDs:** `requestLogger` reuses a valid incoming `X-Request-Id` (1–128 of `[\w.:-]`) or generates a UUID. It returns the ID in the `X-Request-Id` response header and `errorHandler` adds it to error bodies as `requestId`. Every log line of the request has it as `req.id`. Use `req.id` instead of generating other correlation IDs, and forward it as `X-Request-Id` when calling other services.
+- **Request IDs:** `requestLogger` reuses a valid incoming `X-Request-Id` (1–128 of `[\w.:-]`) or generates a UUID. It returns the ID in the `X-Request-Id` header of every response, errors included; response bodies never contain it. Every log line of the request has it as `req.id`. Use `req.id` instead of generating other correlation IDs, and forward it as `X-Request-Id` when calling other services.
 
 ### 8. Operability
 

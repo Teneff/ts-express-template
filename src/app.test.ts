@@ -56,11 +56,9 @@ describe("app", () => {
       const res = await request(app).get("/nope");
 
       expect(res.status).toBe(404);
+      expect(res.headers).toHaveProperty("x-request-id");
       expect(res.body).toEqual({
-        error: {
-          message: "The requested resource was not found",
-          requestId: res.headers["x-request-id"],
-        },
+        error: { message: "The requested resource was not found" },
       });
     });
 

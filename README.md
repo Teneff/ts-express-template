@@ -62,7 +62,7 @@ The Docker image reads neither file — pass variables with `docker run -e` or y
 | GET    | `/health` | Liveness — the process is up                                       |
 | GET    | `/ready`  | Readiness — `503` while shutting down or when `isReady()` is false |
 
-Errors are returned as `{ "error": { "message": "...", "requestId": "..." } }`. Unknown routes return a `404`. Every response carries an `X-Request-Id` header (see [Request IDs](#request-ids)).
+Errors are returned as `{ "error": { "message": "..." } }`. Unknown routes return a `404`. Every response carries an `X-Request-Id` header (see [Request IDs](#request-ids)).
 
 ## Errors
 
@@ -109,18 +109,17 @@ Every request gets an ID, which ties together what the client sees and what the 
 
 - If the request arrives with an `X-Request-Id` header, the service **reuses** it. The gateway in front of the service, or the service calling this one, sets it so a single ID follows the request across services. To keep logs and headers clean, only IDs of 1–128 letters, digits, `_`, `-`, `.` and `:` are reused.
 - Otherwise the service **generates** a UUID.
-- The ID is returned in the `X-Request-Id` response header on every response, and as `requestId` in error bodies.
+- The ID is returned in the `X-Request-Id` header of every response, errors included. Response bodies never contain it.
 - Every log line of the request has it as `req.id`.
 
-**Tracing a failed request:** a client that gets an error reports its `requestId`, for example:
+**Tracing a failed request:** a client that gets an error reports the `X-Request-Id` header of that response, for example:
 
-```json
-{
-  "error": {
-    "message": "Internal Server Error",
-    "requestId": "0f8e3c1a-5b2d-4c6e-9a7f-1d2e3f4a5b6c"
-  }
-}
+```http
+HTTP/1.1 500 Internal Server Error
+X-Request-Id: 0f8e3c1a-5b2d-4c6e-9a7f-1d2e3f4a5b6c
+Content-Type: application/json; charset=utf-8
+
+{"error":{"message":"Internal Server Error"}}
 ```
 
 Search the logs for that `req.id` to find the request, including the stack of a `500`. With JSON logs:
@@ -173,7 +172,7 @@ The [`Dockerfile`](Dockerfile) is multi-stage: it installs production dependenci
 
 ### Behind a gateway
 
-The service is meant to run behind a gateway or ingress, which handles the concerns that are the same for every service: TLS termination, security headers, CORS and rate limiting. It should also set an `X-Request-Id` header on incoming requests, which the service reuses (see [Request IDs](#request-ids)). The app deliberately has no middleware for them (no `helmet`, `cors` or rate limiter), so configure them in the gateway rather than in each service.
+The service is meant to run behind a gateway or ingress, which handles the concerns that are the same for every service: TLS termination, security headers, CORS and rate limiting. The app deliberately has no middleware for them (no `helmet`, `cors` or rate limiter), so configure them in the gateway rather than in each service. The gateway should also set an `X-Request-Id` header on incoming requests, which the service reuses (see [Request IDs](#request-ids)).
 
 ## AI assistants
 
