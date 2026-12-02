@@ -10,8 +10,8 @@
   },
   "packageManager": "pnpm@11.29.0",
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=.env src/index.ts",
-    "start": "node --env-file-if-exists=.env dist/index.js",
+    "dev": "node --watch --env-file-if-exists=.env --env-file-if-exists=.env.secret src/index.ts",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.secret dist/index.js",
     "build": "node node_modules/typescript-7/bin/tsc -p tsconfig.build.json",
     "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
     "typecheck": "node node_modules/typescript-7/bin/tsc",

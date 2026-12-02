@@ -4,7 +4,7 @@ Template for an HTTP microservice using TypeScript and Express.
 
 - **Runtime:** Node.js 24 (runs `.ts` directly via native type stripping with `pnpm dev`)
 - **Framework:** Express 5
-- **Config:** environment variables validated with [zod](https://zod.dev), `.env` support via `--env-file-if-exists`
+- **Config:** environment variables validated with [zod](https://zod.dev), `.env` and `.env.secret` files via `--env-file-if-exists`
 - **Logging:** [pino](https://getpino.io) + pino-http (JSON or pretty, chosen by `LOG_FORMAT`)
 - **Tooling:** pnpm, TypeScript 7 (native compiler), ESLint (typescript-eslint, @eslint/json, @eslint/markdown), Prettier, Vitest + supertest
 - **Ops:** health/readiness endpoints, graceful shutdown, multi-stage Docker image, GitHub Actions CI
@@ -14,25 +14,24 @@ Template for an HTTP microservice using TypeScript and Express.
 ```sh
 corepack enable          # uses the pnpm version pinned in package.json
 pnpm install
-cp .env.example .env     # optional — every variable has a default
 pnpm dev
 ```
 
 ## Scripts
 
-| Script              | Description                                                     |
-| ------------------- | --------------------------------------------------------------- |
-| `pnpm dev`          | Run from source with `node --watch`, loading `.env` if present  |
-| `pnpm build`        | Compile to `dist/`                                              |
-| `pnpm start`        | Run the compiled app from `dist/`, loading `.env` if present    |
-| `pnpm clean`        | Remove `dist/`                                                  |
-| `pnpm typecheck`    | Type-check sources, tests and config files                      |
-| `pnpm lint`         | Lint TS, JSON and Markdown with ESLint (`lint:fix` to auto-fix) |
-| `pnpm format`       | Format with Prettier (`format:check` to verify)                 |
-| `pnpm test`         | Run tests once (`test:watch`, `test:coverage`)                  |
-| `pnpm check`        | typecheck + lint + format check + tests — what CI runs          |
-| `pnpm docker:build` | Build the Docker image                                          |
-| `pnpm docker:run`   | Run the Docker image on port 3000                               |
+| Script              | Description                                                           |
+| ------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`          | Run from source with `node --watch`, loading `.env` and `.env.secret` |
+| `pnpm build`        | Compile to `dist/`                                                    |
+| `pnpm start`        | Run the compiled app from `dist/`, loading `.env` and `.env.secret`   |
+| `pnpm clean`        | Remove `dist/`                                                        |
+| `pnpm typecheck`    | Type-check sources, tests and config files                            |
+| `pnpm lint`         | Lint TS, JSON and Markdown with ESLint (`lint:fix` to auto-fix)       |
+| `pnpm format`       | Format with Prettier (`format:check` to verify)                       |
+| `pnpm test`         | Run tests once (`test:watch`, `test:coverage`)                        |
+| `pnpm check`        | typecheck + lint + format check + tests — what CI runs                |
+| `pnpm docker:build` | Build the Docker image                                                |
+| `pnpm docker:run`   | Run the Docker image on port 3000                                     |
 
 ## Configuration
 
@@ -48,7 +47,14 @@ The app is environment-agnostic: it never reads `NODE_ENV` or branches on an env
 | `BODY_LIMIT`          | `100kb` | Max request body size, e.g. `100kb` or `1mb`                                   |
 | `SHUTDOWN_TIMEOUT_MS` | `10000` | Max time to wait for in-flight requests on SIGTERM/SIGINT                      |
 
-`.env` is git-ignored; `.env.example` holds local-development values (pretty debug logs). The Docker image does not read `.env` — pass variables with `docker run -e` or your orchestrator.
+### Environment files
+
+`pnpm dev` and `pnpm start` load two optional files with `--env-file-if-exists`. Later sources win, and variables already set in the real environment always win over both files:
+
+1. [`.env`](.env) — **committed**; holds every non-secret variable, so it documents the available settings and their local values (pretty debug logs).
+2. `.env.secret` — **git-ignored**; put values that must not be stored in the repository here (for example credentials), in the same `KEY=value` format.
+
+The Docker image reads neither file — pass variables with `docker run -e` or your orchestrator.
 
 ## Endpoints
 
