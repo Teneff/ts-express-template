@@ -137,6 +137,13 @@ The [`Dockerfile`](Dockerfile) is multi-stage: it installs production dependenci
 
 The principles behind this template — environment-agnostic configuration, running TypeScript without a build, module-scope singletons, error handling, file naming and the directory layout — are written up as an AI agent skill in [`.agents/skills/teneff-express-conventions/SKILL.md`](.agents/skills/teneff-express-conventions/SKILL.md). It is also the quickest summary of the conventions for human contributors.
 
+To use the skill in a service built from this template, install it with the [`skills`](https://github.com/vercel-labs/skills) CLI. It links back to this repository as the reference implementation.
+
+```bash
+npx skills add Teneff/ts-express-template --skill teneff-express-conventions
+npx skills update   # pull later changes
+```
+
 ## Debugging (VS Code)
 
 Launch configurations in [`.vscode/launch.json`](.vscode/launch.json):
