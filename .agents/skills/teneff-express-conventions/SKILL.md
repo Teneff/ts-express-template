@@ -3,7 +3,7 @@ name: teneff-express-conventions
 description: Principles and conventions of this TypeScript + Express microservice template. Use when adding or changing routes, middlewares, errors, configuration, logging, tests, Docker or tooling in this repo, or when reviewing a change to it.
 ---
 
-# ts-express-template conventions
+# Teneff Express conventions
 
 A small Express 5 microservice template. These principles are deliberate: follow them when writing code here, and say so if a change needs to break one.
 
