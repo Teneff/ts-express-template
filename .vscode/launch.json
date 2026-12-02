@@ -1,3 +1,4 @@
+// runtimeVersion picks the newest installed Node 24 from nvm, nvs or fnm; keep it in sync with .nvmrc.
 {
   "version": "0.2.0",
   "configurations": [
@@ -5,6 +6,7 @@
       "name": "Launch dev server",
       "type": "node",
       "request": "launch",
+      "runtimeVersion": "24",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["run", "dev"],
       "console": "integratedTerminal",
@@ -14,6 +16,7 @@
       "name": "Debug all tests",
       "type": "node",
       "request": "launch",
+      "runtimeVersion": "24",
       "autoAttachChildProcesses": true,
       "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
       "args": ["run", "--no-file-parallelism"],
@@ -24,6 +27,7 @@
       "name": "Debug current test file",
       "type": "node",
       "request": "launch",
+      "runtimeVersion": "24",
       "autoAttachChildProcesses": true,
       "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
       "args": ["run", "${relativeFile}"],

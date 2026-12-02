@@ -154,6 +154,8 @@ Launch configurations in [`.vscode/launch.json`](.vscode/launch.json):
 - **Debug all tests** — runs the whole Vitest suite
 - **Debug current test file** — runs only the open test file
 
+All three run on Node 24 (`runtimeVersion`), whatever your default `node` is. This requires Node 24 to be installed through nvm, nvs or fnm.
+
 ## License
 
 MIT
