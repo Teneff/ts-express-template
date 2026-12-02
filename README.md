@@ -1,50 +1,100 @@
-# Microservice template
+# ts-express-template
 
-Template for microservice using:
-- Express
-- TypeScript
-- eslint + prettier + jest + ts-jest
+Template for an HTTP microservice using TypeScript and Express.
 
+- **Runtime:** Node.js 24 (runs `.ts` directly via native type stripping in development)
+- **Framework:** Express 5
+- **Config:** environment variables validated with [zod](https://zod.dev), `.env` support via `--env-file-if-exists`
+- **Logging:** [pino](https://getpino.io) + pino-http (JSON in production, pretty in development)
+- **Tooling:** pnpm, TypeScript, ESLint (typescript-eslint), Prettier, Vitest + supertest
+- **Ops:** health/readiness endpoints, graceful shutdown, multi-stage Docker image, GitHub Actions CI
 
-## Usage
+## Getting started
 
-### Scripts
-- start
-    > Runs the application with [nodemon][nodemon] from source. Meant to be used during development.
-- prod
-    > Runs the application from built js files. Meant to be used within the container in Prod-like environments.
-- build
-    > Builds the application. Outputting in `dist/`
-- clean
-    > 
-- lint
-    > 
-- test
-    > 
+```sh
+corepack enable          # uses the pnpm version pinned in package.json
+pnpm install
+cp .env.example .env     # optional — every variable has a default
+pnpm dev
+```
 
+## Scripts
 
+| Script              | Description                                                    |
+| ------------------- | -------------------------------------------------------------- |
+| `pnpm dev`          | Run from source with `node --watch`, loading `.env` if present |
+| `pnpm build`        | Compile to `dist/`                                             |
+| `pnpm start`        | Run the compiled app from `dist/`, loading `.env` if present   |
+| `pnpm clean`        | Remove `dist/`                                                 |
+| `pnpm typecheck`    | Type-check sources, tests and config files                     |
+| `pnpm lint`         | Lint with ESLint (`lint:fix` to auto-fix)                      |
+| `pnpm format`       | Format with Prettier (`format:check` to verify)                |
+| `pnpm test`         | Run tests once (`test:watch`, `test:coverage`)                 |
+| `pnpm check`        | typecheck + lint + format check + tests — what CI runs         |
+| `pnpm docker:build` | Build the Docker image                                         |
+| `pnpm docker:run`   | Run the Docker image on port 3000                              |
 
-### Docker
+## Configuration
 
-#### `builder.Dockerfile`
+All configuration comes from environment variables, validated at startup in [`src/config.ts`](src/config.ts). The process exits with a readable error if a value is invalid.
 
-The purpose of having a spearate Dockerfile is to have a separate image where different commands could be executed using `docker exec`
+| Variable              | Default       | Description                                                  |
+| --------------------- | ------------- | ------------------------------------------------------------ |
+| `NODE_ENV`            | `development` | `development`, `test` or `production`                        |
+| `PORT`                | `3000`        | HTTP port                                                    |
+| `LOG_LEVEL`           | `info`        | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` |
+| `SHUTDOWN_TIMEOUT_MS` | `10000`       | Max time to wait for in-flight requests on SIGTERM/SIGINT    |
 
-#### `runner.Dockerfile`
+`.env` is git-ignored; `.env.example` documents the variables. The Docker image does not read `.env` — pass variables with `docker run -e` or your orchestrator.
 
+## Endpoints
 
-### Debugging
+| Method | Path       | Description                                                   |
+| ------ | ---------- | ------------------------------------------------------------- |
+| GET    | `/`        | Hello world                                                   |
+| GET    | `/healthz` | Liveness — the process is up                                  |
+| GET    | `/readyz`  | Readiness — `503` while shutting down or when `isReady` fails |
 
-There are three predefined launch configurations for VSCode
+Unknown routes return a JSON `404`. Errors are returned as `{ "error": { "message": "..." } }`; throw an `HttpError` (from [`src/errors.ts`](src/errors.ts)) to choose the status and message. Unexpected errors return a generic `500` and are logged with their stack.
 
-- **Launch via Yarn**
-  
-    > Laucnhes the application using `yarn start` on the default port
+## Project layout
 
-- **Debug Jest Tests**
+```
+src/
+  index.ts    entry point: config, logger, server, graceful shutdown
+  app.ts      createApp() — builds the Express app (used by tests without listening)
+  config.ts   environment schema
+  logger.ts   pino setup
+  health.ts   /healthz and /readyz
+  errors.ts   HttpError, 404 and error handlers
+  *.test.ts   tests, colocated with sources
+```
 
-    > Launches all of the tests
+### Writing TypeScript for native type stripping
 
-- **Debug Current Test**
+Source files run directly in Node during development, so:
 
-    > Launches only the opened test file
+- Import local files with the `.ts` extension (`import { x } from "./x.ts"`); the build rewrites them to `.js`.
+- Use `import type` for type-only imports.
+- Only erasable syntax is allowed: no `enum`, `namespace` or constructor parameter properties. The compiler enforces this (`erasableSyntaxOnly`).
+
+## Docker
+
+```sh
+pnpm docker:build
+pnpm docker:run
+```
+
+The [`Dockerfile`](Dockerfile) is multi-stage: it compiles in a build stage and ships only `dist/` plus production dependencies on `node:24-alpine`, running as the unprivileged `node` user with a `HEALTHCHECK` on `/healthz`. The app is started with `node` directly so it receives `SIGTERM` and shuts down gracefully.
+
+## Debugging (VS Code)
+
+Launch configurations in [`.vscode/launch.json`](.vscode/launch.json):
+
+- **Launch dev server** — runs `pnpm dev` with the debugger attached
+- **Debug all tests** — runs the whole Vitest suite
+- **Debug current test file** — runs only the open test file
+
+## License
+
+MIT
