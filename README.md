@@ -85,7 +85,7 @@ throw new ConflictError({ cause: dbError });
 | `NotFoundError`   | `404`  | The requested resource was not found                       |
 | `ConflictError`   | `409`  | The request conflicts with the current state of a resource |
 
-The error handler in [`src/errorHandler.ts`](src/errorHandler.ts) decides the response. It holds a single `statusByError` table that maps error classes to status codes:
+The error handler in [`src/middlewares/errorHandler.ts`](src/middlewares/errorHandler.ts) decides the response. It holds a single `statusByError` table that maps error classes to status codes:
 
 - **Mapped errors** are expected failures. Their message is sent to the client. Matching uses `instanceof`, so a subclass such as `class UserNotFoundError extends NotFoundError` gets its parent's status.
 - **Errors from Express and its body parser**, such as malformed JSON or an oversized body, keep the status they carry.
@@ -104,7 +104,7 @@ src/
   routes/            routers: /health, /ready and /
   readiness.ts       readiness flag behind /ready (set to false during shutdown)
   errors/            error classes describing what went wrong
-  errorHandler.ts    maps errors to HTTP responses; 404 handler
+  middlewares/       request logger, body parser, 404 and error handlers
   *.test.ts          tests, colocated with sources
 ```
 

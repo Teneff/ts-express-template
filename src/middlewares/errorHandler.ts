@@ -1,9 +1,9 @@
-import type { ErrorRequestHandler, RequestHandler } from "express";
+import type { ErrorRequestHandler } from "express";
 import {
   ConflictError,
   NotFoundError,
   ValidationError,
-} from "./errors/index.ts";
+} from "../errors/index.ts";
 
 type ErrorClass = abstract new (...args: never[]) => Error;
 
@@ -17,10 +17,6 @@ const statusByError: readonly (readonly [ErrorClass, number])[] = [
   [NotFoundError, 404],
   [ConflictError, 409],
 ];
-
-export const notFoundHandler: RequestHandler = (_req, _res, next) => {
-  next(new NotFoundError());
-};
 
 export const errorHandler: ErrorRequestHandler = (
   err: unknown,

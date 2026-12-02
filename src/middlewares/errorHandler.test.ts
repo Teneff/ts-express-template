@@ -3,19 +3,18 @@ import { pino } from "pino";
 import { pinoHttp } from "pino-http";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { errorHandler, notFoundHandler } from "./errorHandler.ts";
+import { errorHandler } from "./errorHandler.ts";
 import {
   ConflictError,
   NotFoundError,
   ValidationError,
-} from "./errors/index.ts";
+} from "../errors/index.ts";
 
 function appWithRoute(handler: express.RequestHandler): express.Express {
   const app = express();
   app.use(pinoHttp({ logger: pino({ level: "silent" }) }));
   app.use(express.json());
   app.post("/test", handler);
-  app.use(notFoundHandler);
   app.use(errorHandler);
   return app;
 }
@@ -103,20 +102,5 @@ describe("errorHandler", () => {
 
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error.message");
-  });
-});
-
-describe("notFoundHandler", () => {
-  it("responds 404 for unknown routes", async () => {
-    const app = appWithRoute((_req, res) => {
-      res.end();
-    });
-
-    const res = await request(app).get("/missing");
-
-    expect(res.status).toBe(404);
-    expect(res.body).toEqual({
-      error: { message: "The requested resource was not found" },
-    });
   });
 });
