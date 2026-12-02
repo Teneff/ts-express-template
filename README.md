@@ -135,6 +135,10 @@ pnpm docker:run
 
 The [`Dockerfile`](Dockerfile) is multi-stage: it installs production dependencies in one stage and ships them with `src/` on `node:24-alpine`, with no compile step, running as the unprivileged `node` user with a `HEALTHCHECK` on `/health`. The app is started with `node src/index.ts` directly so it receives `SIGTERM` and shuts down gracefully.
 
+### Behind a gateway
+
+The service is meant to run behind a gateway or ingress, which handles the concerns that are the same for every service: TLS termination, security headers, CORS and rate limiting. The app deliberately has no middleware for them (no `helmet`, `cors` or rate limiter), so configure them in the gateway rather than in each service.
+
 ## AI assistants
 
 The principles behind this template — environment-agnostic configuration, running TypeScript without a build, module-scope singletons, error handling, file naming and the directory layout — are written up as an AI agent skill in [`.agents/skills/teneff-express-conventions/SKILL.md`](.agents/skills/teneff-express-conventions/SKILL.md). It is also the quickest summary of the conventions for human contributors.

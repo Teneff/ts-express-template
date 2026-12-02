@@ -133,6 +133,7 @@ src/
 - `/health` is liveness, `/ready` is readiness (`503` once `setReady(false)` is called). Extend `isReady` with dependency checks rather than adding endpoints.
 - Shutdown on SIGTERM/SIGINT: mark not ready, stop accepting connections, let in-flight requests finish, force exit after `SHUTDOWN_TIMEOUT_MS`.
 - Docker: a multi-stage `Dockerfile` ships production dependencies and `src/`, runs as the `node` user, has a `HEALTHCHECK`, and starts with `node` directly (not via a package manager) so signals reach the app.
+- **Edge concerns belong to the gateway or ingress in front of the service**, not to the app: TLS, security headers, CORS and rate limiting. Don't add `helmet`, `cors`, `express-rate-limit` or similar middleware; if a deployment lacks them, configure them in the gateway.
 
 ### 9. Tooling and quality gate
 
