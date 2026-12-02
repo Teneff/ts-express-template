@@ -48,7 +48,9 @@ describe("createApp", () => {
       const res = await request(createApp({ logger })).get("/nope");
 
       expect(res.status).toBe(404);
-      expect(res.body).toEqual({ error: { message: "Cannot GET /nope" } });
+      expect(res.body).toEqual({
+        error: { message: "The requested resource was not found" },
+      });
     });
 
     it("returns 400 for malformed JSON bodies", async () => {

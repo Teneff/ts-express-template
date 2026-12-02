@@ -61,12 +61,27 @@ Errors are returned as `{ "error": { "message": "..." } }`. Unknown routes retur
 
 ## Errors
 
-Throw errors that describe **what happened**, not which HTTP status to send. The error classes live in [`src/errors/`](src/errors/), and each one extends `Error`:
+Throw errors that describe **what happened**, not which HTTP status to send. The error classes live in [`src/errors/`](src/errors/), and each one extends `Error`. Each class sets its own `name` and a fixed, descriptive `message`, so the log shows what happened (for example `NotFoundError: The requested resource was not found`). The constructor takes only `ErrorOptions`, so pass the underlying error as `cause`:
 
-| Error             | Status | When                                                       |
+```ts
+export class ConflictError extends Error {
+  override readonly name = "ConflictError";
+
+  constructor(options?: ErrorOptions) {
+    super(
+      "The request conflicts with the current state of a resource",
+      options,
+    );
+  }
+}
+
+throw new ConflictError({ cause: dbError });
+```
+
+| Error             | Status | Message                                                    |
 | ----------------- | ------ | ---------------------------------------------------------- |
-| `ValidationError` | `400`  | Client input is invalid                                    |
-| `NotFoundError`   | `404`  | A requested resource doesn't exist                         |
+| `ValidationError` | `400`  | The request contains invalid data                          |
+| `NotFoundError`   | `404`  | The requested resource was not found                       |
 | `ConflictError`   | `409`  | The request conflicts with the current state of a resource |
 
 The error handler in [`src/errorHandler.ts`](src/errorHandler.ts) decides the response. It holds a single `statusByError` table that maps error classes to status codes:
@@ -75,7 +90,7 @@ The error handler in [`src/errorHandler.ts`](src/errorHandler.ts) decides the re
 - **Errors from Express and its body parser**, such as malformed JSON or an oversized body, keep the status they carry.
 - **Anything else** returns a generic `500`. The message is hidden from the client, and the error is logged with its stack.
 
-To add a new kind of failure, create a class in `src/errors/`, export it from `src/errors/index.ts`, and add it to `statusByError`.
+To add a new kind of failure, create a class in `src/errors/` following the same pattern, export it from `src/errors/index.ts`, and add it to `statusByError`.
 
 ## Project layout
 

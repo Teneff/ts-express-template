@@ -18,8 +18,8 @@ const statusByError: readonly (readonly [ErrorClass, number])[] = [
   [ConflictError, 409],
 ];
 
-export const notFoundHandler: RequestHandler = (req, _res, next) => {
-  next(new NotFoundError(`Cannot ${req.method} ${req.path}`));
+export const notFoundHandler: RequestHandler = (_req, _res, next) => {
+  next(new NotFoundError());
 };
 
 export const errorHandler: ErrorRequestHandler = (

@@ -27,27 +27,29 @@ describe("errorHandler", () => {
     [ConflictError, 409],
   ])("maps %o to %i with its message", async (ErrorType, status) => {
     const app = appWithRoute(() => {
-      throw new ErrorType("Something specific happened");
+      throw new ErrorType();
     });
 
     const res = await request(app).post("/test");
 
     expect(res.status).toBe(status);
     expect(res.body).toEqual({
-      error: { message: "Something specific happened" },
+      error: { message: new ErrorType().message },
     });
   });
 
   it("maps subclasses using their parent's status", async () => {
     class UserNotFoundError extends NotFoundError {}
     const app = appWithRoute(() => {
-      throw new UserNotFoundError("User 42 not found");
+      throw new UserNotFoundError();
     });
 
     const res = await request(app).post("/test");
 
     expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: { message: "User 42 not found" } });
+    expect(res.body).toEqual({
+      error: { message: "The requested resource was not found" },
+    });
   });
 
   it("hides details of unmapped errors behind a 500", async () => {
@@ -76,14 +78,16 @@ describe("errorHandler", () => {
   it("handles rejected promises from async handlers", async () => {
     const app = appWithRoute(async () => {
       await Promise.resolve();
-      throw new ConflictError("Email already registered");
+      throw new ConflictError();
     });
 
     const res = await request(app).post("/test");
 
     expect(res.status).toBe(409);
     expect(res.body).toEqual({
-      error: { message: "Email already registered" },
+      error: {
+        message: "The request conflicts with the current state of a resource",
+      },
     });
   });
 
@@ -111,6 +115,8 @@ describe("notFoundHandler", () => {
     const res = await request(app).get("/missing");
 
     expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: { message: "Cannot GET /missing" } });
+    expect(res.body).toEqual({
+      error: { message: "The requested resource was not found" },
+    });
   });
 });

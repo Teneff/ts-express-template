@@ -1,22 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { ConflictError, NotFoundError, ValidationError } from "./index.ts";
 
-describe.each([ConflictError, NotFoundError, ValidationError])(
-  "%o",
-  (ErrorType) => {
-    it("is an Error named after its class", () => {
-      const error = new ErrorType("message");
+describe.each([
+  [ConflictError, "The request conflicts with the current state of a resource"],
+  [NotFoundError, "The requested resource was not found"],
+  [ValidationError, "The request contains invalid data"],
+])("%o", (ErrorType, message) => {
+  it("is an Error named after its class", () => {
+    const error = new ErrorType();
 
-      expect(error).toBeInstanceOf(Error);
-      expect(error.name).toBe(ErrorType.name);
-      expect(error.message).toBe("message");
-      expect(error.stack).toContain(ErrorType.name);
-    });
+    expect(error).toBeInstanceOf(Error);
+    expect(error.name).toBe(ErrorType.name);
+    expect(String(error)).toBe(`${ErrorType.name}: ${message}`);
+  });
 
-    it("keeps the cause", () => {
-      const cause = new Error("root cause");
+  it("has a descriptive message", () => {
+    expect(new ErrorType().message).toBe(message);
+  });
 
-      expect(new ErrorType("message", { cause }).cause).toBe(cause);
-    });
-  },
-);
+  it("keeps the cause", () => {
+    const cause = new Error("root cause");
+
+    expect(new ErrorType({ cause }).cause).toBe(cause);
+  });
+});
