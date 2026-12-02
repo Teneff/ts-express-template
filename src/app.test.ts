@@ -20,23 +20,23 @@ describe("createApp", () => {
   });
 
   describe("health checks", () => {
-    it("reports liveness on /healthz", async () => {
-      const res = await request(createApp({ logger })).get("/healthz");
+    it("reports liveness on /health", async () => {
+      const res = await request(createApp({ logger })).get("/health");
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ status: "ok" });
     });
 
-    it("reports ready on /readyz", async () => {
-      const res = await request(createApp({ logger })).get("/readyz");
+    it("reports ready on /ready", async () => {
+      const res = await request(createApp({ logger })).get("/ready");
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ status: "ok" });
     });
 
-    it("returns 503 on /readyz when not ready", async () => {
+    it("returns 503 on /ready when not ready", async () => {
       const app = createApp({ logger, isReady: () => false });
-      const res = await request(app).get("/readyz");
+      const res = await request(app).get("/ready");
 
       expect(res.status).toBe(503);
       expect(res.body).toEqual({ status: "unavailable" });

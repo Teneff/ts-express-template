@@ -49,11 +49,11 @@ All configuration comes from environment variables, validated at startup in [`sr
 
 ## Endpoints
 
-| Method | Path       | Description                                                   |
-| ------ | ---------- | ------------------------------------------------------------- |
-| GET    | `/`        | Hello world                                                   |
-| GET    | `/healthz` | Liveness — the process is up                                  |
-| GET    | `/readyz`  | Readiness — `503` while shutting down or when `isReady` fails |
+| Method | Path      | Description                                                   |
+| ------ | --------- | ------------------------------------------------------------- |
+| GET    | `/`       | Hello world                                                   |
+| GET    | `/health` | Liveness — the process is up                                  |
+| GET    | `/ready`  | Readiness — `503` while shutting down or when `isReady` fails |
 
 Unknown routes return a JSON `404`. Errors are returned as `{ "error": { "message": "..." } }`; throw an `HttpError` (from [`src/errors.ts`](src/errors.ts)) to choose the status and message. Unexpected errors return a generic `500` and are logged with their stack.
 
@@ -65,7 +65,7 @@ src/
   app.ts      createApp() — builds the Express app (used by tests without listening)
   config.ts   environment schema
   logger.ts   pino setup
-  health.ts   /healthz and /readyz
+  health.ts   /health and /ready
   errors.ts   HttpError, 404 and error handlers
   *.test.ts   tests, colocated with sources
 ```
@@ -85,7 +85,7 @@ pnpm docker:build
 pnpm docker:run
 ```
 
-The [`Dockerfile`](Dockerfile) is multi-stage: it compiles in a build stage and ships only `dist/` plus production dependencies on `node:24-alpine`, running as the unprivileged `node` user with a `HEALTHCHECK` on `/healthz`. The app is started with `node` directly so it receives `SIGTERM` and shuts down gracefully.
+The [`Dockerfile`](Dockerfile) is multi-stage: it compiles in a build stage and ships only `dist/` plus production dependencies on `node:24-alpine`, running as the unprivileged `node` user with a `HEALTHCHECK` on `/health`. The app is started with `node` directly so it receives `SIGTERM` and shuts down gracefully.
 
 ## Debugging (VS Code)
 

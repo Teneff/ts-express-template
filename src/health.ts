@@ -1,19 +1,19 @@
 import { Router } from "express";
 
-export const HEALTH_PATHS = ["/healthz", "/readyz"];
+export const HEALTH_PATHS = ["/health", "/ready"];
 
 /**
- * `/healthz` — liveness: the process is up and serving requests.
- * `/readyz`  — readiness: the service can do useful work (extend `isReady` with dependency checks).
+ * `/health` — liveness: the process is up and serving requests.
+ * `/ready`  — readiness: the service can do useful work (extend `isReady` with dependency checks).
  */
 export function healthRouter({ isReady }: { isReady: () => boolean }): Router {
   const router = Router();
 
-  router.get("/healthz", (_req, res) => {
+  router.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
 
-  router.get("/readyz", (_req, res) => {
+  router.get("/ready", (_req, res) => {
     const ready = isReady();
     res
       .status(ready ? 200 : 503)
