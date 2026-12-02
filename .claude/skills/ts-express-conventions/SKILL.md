@@ -1,0 +1,116 @@
+---
+name: ts-express-conventions
+description: Principles and conventions of this TypeScript + Express microservice template. Use when adding or changing routes, middlewares, errors, configuration, logging, tests, Docker or tooling in this repo, or when reviewing a change to it.
+---
+
+# ts-express-template conventions
+
+A small Express 5 microservice template. These principles are deliberate: follow them when writing code here, and say so if a change needs to break one.
+
+## Stack
+
+Node 24, TypeScript, Express 5, pino, zod, pnpm, Vitest + supertest, ESLint, Prettier. Check `package.json` for current versions.
+
+## Principles
+
+### 1. The app is environment-agnostic
+
+- **Never read `NODE_ENV` or branch on an environment name** (`development`, `production`, `staging`...). If behavior should differ between deployments, add a setting for _that behavior_ (for example `LOG_FORMAT`, not "pretty logs in development").
+- **Defaults are the production-safe choice.** Local conveniences are opted into by values in `.env`, never by the code guessing where it runs.
+- **All configuration lives in `src/config.ts`**: a zod schema, validated once at startup, exported as the `config` const. Invalid values fail fast with a readable message. Never read `process.env` anywhere else.
+- **Hardcoded values that could vary per deployment belong in config** (for example `BODY_LIMIT`, `SHUTDOWN_TIMEOUT_MS`), not inline in middleware.
+- **Environment files:** `.env` is committed and holds every non-secret variable. `.env.secret` is git-ignored and holds values that must not be committed. Both are loaded with `--env-file-if-exists` (`.env` first, `.env.secret` overrides it), and real environment variables win over both. The Docker image reads neither file.
+
+### 2. TypeScript runs as-is: no build step
+
+- Node strips types natively. `pnpm dev`, `pnpm start` and the Docker image all run `src/index.ts`. There is no `dist/` and no compile step.
+- Therefore **only erasable syntax**: no `enum`, `namespace` or constructor parameter properties (`erasableSyntaxOnly` enforces it). Violations would crash the app at startup.
+- **Import local files with the `.ts` extension** (`import { x } from "./x.ts"`) and use `import type` for type-only imports (`verbatimModuleSyntax`).
+- `pnpm typecheck` is the only type gate (it never emits), so run it, or `pnpm check`, before finishing.
+- Two TypeScript versions are installed on purpose: `typescript-7` (the alias used by `pnpm typecheck`) and `typescript` 6.x (needed by typescript-eslint). Don't "fix" this until typescript-eslint supports a stable TS 7.
+
+### 3. Module-scope singletons, no factories
+
+- `app`, `config`, `logger`, every router and every middleware is a **const defined in module scope**, not built by a `createX()` function that takes dependencies.
+- State that must be shared and mutated lives in a tiny module of its own (`src/readiness.ts`: `isReady()` / `setReady()`), imported where needed. Tests reset it (`setReady(true)` in `afterEach`).
+- Importing `app` loads config and creates the logger, so tests rely on `vitest.config.ts` (`LOG_LEVEL=silent`) to stay quiet.
+
+### 4. Layout: one concern per directory
+
+```text
+src/
+  index.ts          entry point: starts the server, handles graceful shutdown
+  app.ts            wiring only: middlewares and routers, in order
+  config.ts         env schema; exports `config`
+  logger.ts         exports `logger`
+  readiness.ts      readiness flag behind /ready
+  routes/           routers (one module per router) + index.ts re-exports
+  middlewares/      middlewares (one module per middleware) + index.ts re-exports
+  errors/           error classes + index.ts re-exports
+```
+
+- `app.ts` contains no handlers or settings, only `app.use(...)` in order: request logger, body parser, routers, `notFoundHandler`, `errorHandler` last.
+- Each directory has an `index.ts` that re-exports its modules; import from the directory index.
+- Tests are colocated as `*.test.ts`, one test file per module.
+
+### 5. File naming
+
+- A file exporting a class is named exactly like the class, in PascalCase: `ValidationError.ts`.
+- Every other file is camelCase: `errorHandler.ts`, `requestLogger.ts`. Never kebab-case.
+- Case-only renames: this repo is developed on case-insensitive macOS, so use a two-step `git mv` via a temporary name.
+
+### 6. Errors describe what happened; the handler decides the status
+
+- Error classes live in `src/errors/`, extend `Error`, and say **what happened**, never a status code (`NotFoundError`, not `HttpError(404)`).
+- Each class sets `override readonly name = "<ClassName>"` and a **fixed, descriptive message** in its constructor, so logs are meaningful. The constructor takes only `ErrorOptions`; attach the underlying error as `cause`:
+
+  ```ts
+  export class ConflictError extends Error {
+    override readonly name = "ConflictError";
+
+    constructor(options?: ErrorOptions) {
+      super(
+        "The request conflicts with the current state of a resource",
+        options,
+      );
+    }
+  }
+  ```
+
+- **`src/middlewares/errorHandler.ts` owns the mapping** from error class to status in the single `statusByError` table (`instanceof`, first match wins, so subclasses inherit their parent's status).
+- Mapped errors send their message to the client. Express/body-parser errors keep their own status. **Anything else is a generic 500** whose message is hidden from the client and logged with its stack.
+- Responses always have the shape `{ "error": { "message": "..." } }`.
+
+### 7. Logging
+
+- pino via `src/logger.ts`; `LOG_FORMAT` selects `json` (default) or `pretty` (needs the `pino-pretty` devDependency, which is absent from the Docker image and fails fast with a clear message).
+- Secrets are redacted (`authorization`, `cookie`, `set-cookie`). Health and readiness requests are not logged. 4xx logs at `warn`, 5xx at `error`.
+
+### 8. Operability
+
+- `/health` is liveness, `/ready` is readiness (`503` once `setReady(false)` is called). Extend `isReady` with dependency checks rather than adding endpoints.
+- Shutdown on SIGTERM/SIGINT: mark not ready, stop accepting connections, let in-flight requests finish, force exit after `SHUTDOWN_TIMEOUT_MS`.
+- Docker: a multi-stage `Dockerfile` ships production dependencies and `src/`, runs as the `node` user, has a `HEALTHCHECK`, and starts with `node` directly (not via a package manager) so signals reach the app.
+
+### 9. Tooling and quality gate
+
+- **pnpm**, pinned by `packageManager` and run through Corepack. No other package manager.
+- **ESLint** (flat config) with typescript-eslint strict type-checked rules, `@eslint/json` and `@eslint/markdown`; **Prettier** runs separately (not as an ESLint plugin).
+- `pnpm check` = typecheck + lint + format check + tests. It is what CI runs. It must pass before you finish.
+- Markdown is linted too: give every fenced code block a language.
+
+## Checklists
+
+**Add a route:** create `src/routes/<name>.ts` exporting `<name>Router = Router()` defined in module scope, re-export it from `src/routes/index.ts`, `app.use` it in `src/app.ts` before `notFoundHandler`, add a test, update the README endpoints table.
+
+**Add a middleware:** create `src/middlewares/<name>.ts` exporting a module-scope const, re-export from `src/middlewares/index.ts`, wire it in `src/app.ts` in the right order, add `<name>.test.ts`.
+
+**Add a failure type:** create `src/errors/<ClassName>.ts` following the pattern above, export it from `src/errors/index.ts`, add one row to `statusByError`, add tests, update the README errors table.
+
+**Add a setting:** add it to the schema in `src/config.ts` with a production-safe default, add it to `.env` if it has a sensible local value (secrets go in `.env.secret`, never in `.env`), cover it in `src/config.test.ts`, document it in the README configuration table.
+
+## Workflow
+
+- Commit each logical change on its own with a meaningful message (subject plus a body explaining _why_). Split unrelated changes.
+- Run `pnpm check` before committing. If you touched the `Dockerfile` or anything it copies, also build and run the image: it should serve `/`, report healthy, and exit 0 on `docker stop`.
+- Update the README whenever you change behavior, configuration, scripts or layout.

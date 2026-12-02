@@ -133,6 +133,10 @@ pnpm docker:run
 
 The [`Dockerfile`](Dockerfile) is multi-stage: it installs production dependencies in one stage and ships them with `src/` on `node:24-alpine`, with no compile step, running as the unprivileged `node` user with a `HEALTHCHECK` on `/health`. The app is started with `node src/index.ts` directly so it receives `SIGTERM` and shuts down gracefully.
 
+## AI assistants
+
+The principles behind this template — environment-agnostic configuration, running TypeScript without a build, module-scope singletons, error handling, file naming and the directory layout — are written up as a Claude Code skill in [`.claude/skills/ts-express-conventions/SKILL.md`](.claude/skills/ts-express-conventions/SKILL.md). It is also the quickest summary of the conventions for human contributors.
+
 ## Debugging (VS Code)
 
 Launch configurations in [`.vscode/launch.json`](.vscode/launch.json):
