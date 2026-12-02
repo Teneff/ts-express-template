@@ -35,9 +35,31 @@ Node 24, TypeScript, Express 5, pino, zod, pnpm, Vitest + supertest, ESLint, Pre
 
 - **Never read `NODE_ENV` or branch on an environment name** (`development`, `production`, `staging`...). If behavior should differ between deployments, add a setting for _that behavior_ (for example `LOG_FORMAT`, not "pretty logs in development").
 - **Defaults are the production-safe choice.** Local conveniences are opted into by values in `.env`, never by the code guessing where it runs.
-- **All configuration lives in `src/config.ts`**: a zod schema, validated once at startup, exported as the `config` const. Invalid values fail fast with a readable message. Never read `process.env` anywhere else.
+- **All configuration lives in `src/config.ts`** (or the `src/config/` directory it grows into, see [Configuration structure](#configuration-structure)): zod schemas, validated once at startup, exported as the `config` const. Invalid values fail fast with a readable message. Never read `process.env` anywhere else.
 - **Hardcoded values that could vary per deployment belong in config** (for example `BODY_LIMIT`, `SHUTDOWN_TIMEOUT_MS`), not inline in middleware.
 - **Environment files:** `.env` is committed and holds every non-secret variable. `.env.secret` is git-ignored and holds values that must not be committed. Both are loaded with `--env-file-if-exists` (`.env` first, `.env.secret` overrides it), and real environment variables win over both. The Docker image reads neither file.
+
+#### Configuration structure
+
+A new service starts with the single `src/config.ts`. Once it talks to other systems (a database, an identity provider, other services), split it into a `src/config/` directory with **one module per concern**:
+
+```text
+src/config/
+  index.ts          assembles the sections; default-exports `config`
+  app.ts            the service's own settings (PORT, LOG_*, BODY_LIMIT...)
+  mongo.ts          one module per dependency, named after it
+  mailtrain.ts
+  oauth/            a concern with a large schema gets a directory:
+    schema.ts         its zod schema (and helpers such as list parsing)
+    config.ts         parses it and builds the section
+```
+
+- **Each section module owns its variables.** It declares a zod schema for exactly the variables it needs, parses `process.env` with it at module scope, and exports a const named after the section (`export const mongo = {...}`). Its variables share a prefix (`MONGO_*`, `OAUTH_*`), except the service's own settings in `app.ts`.
+- **Sections map flat env names to the shape their consumer expects**, in camelCase: `MONGO_RETRY_READS` becomes `mongo.options.retryReads`. Where the section is handed to a library or client, check it against that library's option type with `satisfies` (`satisfies MongoClientOptions`, `satisfies JwksRsa.Options`), so a renamed or mistyped option fails `pnpm typecheck`. Fixed values that are not deployment-specific (for example a client's retry policy) may sit in the section next to the parsed ones.
+- **Parse into real types in the schema**, not at the call site: `z.coerce.number()`, `z.stringbool()`, `z.url()`, `z.enum([...])`, and a `transform` + `pipe` for comma-separated lists, with production-safe `.default(...)`s.
+- **When a schema is shared or large**, move it into its own module (`oauth/schema.ts`) and combine it where needed (`z.intersection(oauthSchema, oauthJwtSchema)`), instead of repeating variables.
+- **`src/config/index.ts` only assembles**: it imports every section and exports `config = { app, mongo, oauth, mailtrain }`. Everything else imports `config` from the directory index and reads its section (`config.mongo.url`); never import a section module or a raw `*_URL` variable directly, and never re-export env names.
+- Every section is parsed when `src/config/index.ts` is imported, so a missing variable for any dependency stops the service at startup, not on first use.
 
 ### 2. TypeScript runs as-is: no build step
 
@@ -160,7 +182,7 @@ src/
 
 **Add a failure type:** create `src/errors/<ClassName>.ts` following the pattern above, export it from `src/errors/index.ts`, add one row to `statusByError`, add tests, update the README errors table.
 
-**Add a setting:** add it to the schema in `src/config.ts` with a production-safe default, add it to `.env` if it has a sensible local value (secrets go in `.env.secret`, never in `.env`), cover it in `src/config.test.ts`, document it in the README configuration table.
+**Add a setting:** add it to the schema in `src/config.ts` (or to its section's schema in `src/config/`; a setting for a new dependency gets a new section module wired into `src/config/index.ts`) with a production-safe default, add it to `.env` if it has a sensible local value (secrets go in `.env.secret`, never in `.env`), cover it in `src/config.test.ts`, document it in the README configuration table.
 
 ## Workflow
 
