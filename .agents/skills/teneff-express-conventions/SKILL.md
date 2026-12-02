@@ -77,9 +77,33 @@ src/
   }
   ```
 
+- Messages are fixed on purpose: the client gets the class's generic message, never per-request details (such as which field failed validation). Those details travel in `cause`. Don't add a `message` or `details` parameter to an error class.
 - **`src/middlewares/errorHandler.ts` owns the mapping** from error class to status in the single `statusByError` table (`instanceof`, first match wins, so subclasses inherit their parent's status).
-- Mapped errors send their message to the client. Express/body-parser errors keep their own status. **Anything else is a generic 500** whose message is hidden from the client and logged with its stack.
+- Mapped errors send their message to the client. Errors from Express itself and its body parser (`http-errors`) keep their own status and message only when they are flagged `expose: true` (client errors such as malformed JSON or an oversized body). **Anything else is a generic 500** whose message is hidden from the client and logged with its stack.
 - Responses always have the shape `{ "error": { "message": "..." } }`.
+
+#### Signaling a failure from a handler
+
+- **Throw; never build an error response inline.** Route handlers don't call `res.status(4xx).json(...)`. They `throw` one of the error classes and let `errorHandler` pick the status and body.
+- Express 5 forwards both synchronous throws and rejected promises from `async` handlers to the error handler, so don't wrap handlers in `try`/`catch` or call `next(err)` just to propagate errors. Wrap an error only to translate it into a domain error, passing the original as `cause`.
+
+#### Validating request input
+
+- Validate `req.body`, `req.params` and `req.query` with zod **inside the handler**, using a schema defined in module scope next to the router. Don't add a validation middleware or a `validate(schema)` helper.
+- On failure, throw `ValidationError` with the `ZodError` as its `cause`. Use the parsed data afterwards, not the raw request:
+
+  ```ts
+  const createItemBody = z.object({ name: z.string().min(1) });
+
+  itemsRouter.post("/items", async (req, res) => {
+    const result = createItemBody.safeParse(req.body);
+    if (!result.success) {
+      throw new ValidationError({ cause: result.error });
+    }
+    const item = await createItem(result.data);
+    res.status(201).json(item);
+  });
+  ```
 
 ### 7. Logging
 
@@ -101,7 +125,7 @@ src/
 
 ## Checklists
 
-**Add a route:** create `src/routes/<name>.ts` exporting `<name>Router = Router()` defined in module scope, re-export it from `src/routes/index.ts`, `app.use` it in `src/app.ts` before `notFoundHandler`, add a test, update the README endpoints table.
+**Add a route:** create `src/routes/<name>.ts` exporting `<name>Router = Router()` defined in module scope, validate any request input with zod inside the handler, signal failures by throwing error classes, re-export it from `src/routes/index.ts`, `app.use` it in `src/app.ts` before `notFoundHandler`, add a test, update the README endpoints table.
 
 **Add a middleware:** create `src/middlewares/<name>.ts` exporting a module-scope const, re-export from `src/middlewares/index.ts`, wire it in `src/app.ts` in the right order, add `<name>.test.ts`.
 
@@ -113,4 +137,4 @@ src/
 
 - Commit each logical change on its own with a meaningful message (subject plus a body explaining _why_). Split unrelated changes.
 - Run `pnpm check` before committing. If you touched the `Dockerfile` or anything it copies, also build and run the image: it should serve `/`, report healthy, and exit 0 on `docker stop`.
-- Update the README whenever you change behavior, configuration, scripts or layout.
+- Update the README whenever you change behavior, configuration, scripts or layout. This includes its endpoints, errors and configuration tables.
