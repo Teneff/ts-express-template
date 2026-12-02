@@ -1,3 +1,3 @@
-export { ConflictError } from "./conflict-error.ts";
-export { NotFoundError } from "./not-found-error.ts";
-export { ValidationError } from "./validation-error.ts";
+export { ConflictError } from "./conflictError.ts";
+export { NotFoundError } from "./notFoundError.ts";
+export { ValidationError } from "./validationError.ts";

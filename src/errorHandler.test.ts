@@ -3,7 +3,7 @@ import { pino } from "pino";
 import { pinoHttp } from "pino-http";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { errorHandler, notFoundHandler } from "./error-handler.ts";
+import { errorHandler, notFoundHandler } from "./errorHandler.ts";
 import {
   ConflictError,
   NotFoundError,
