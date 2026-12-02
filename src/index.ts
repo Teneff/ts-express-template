@@ -1,12 +1,9 @@
-import { createApp } from "./app.ts";
-import { loadConfig } from "./config.ts";
-import { createLogger } from "./logger.ts";
-
-const config = loadConfig();
-const logger = createLogger(config);
+import { app } from "./app.ts";
+import { config } from "./config.ts";
+import { logger } from "./logger.ts";
+import { setReady } from "./readiness.ts";
 
 let shuttingDown = false;
-const app = createApp({ logger, isReady: () => !shuttingDown });
 
 const server = app.listen(config.PORT, (error) => {
   if (error) {
@@ -19,6 +16,7 @@ const server = app.listen(config.PORT, (error) => {
 function shutdown(signal: NodeJS.Signals): void {
   if (shuttingDown) return;
   shuttingDown = true;
+  setReady(false);
   logger.info({ signal }, "Shutting down");
 
   const forceExit = setTimeout(() => {

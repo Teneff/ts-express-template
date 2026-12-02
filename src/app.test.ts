@@ -1,41 +1,43 @@
-import { pino } from "pino";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
-import { createApp } from "./app.ts";
+import { afterEach, describe, expect, it } from "vitest";
+import { app } from "./app.ts";
+import { setReady } from "./readiness.ts";
 
-const logger = pino({ level: "silent" });
+describe("app", () => {
+  afterEach(() => {
+    setReady(true);
+  });
 
-describe("createApp", () => {
   it("responds on /", async () => {
-    const res = await request(createApp({ logger })).get("/");
+    const res = await request(app).get("/");
 
     expect(res.status).toBe(200);
     expect(res.text).toBe("Hello world!");
   });
 
   it("does not expose the x-powered-by header", async () => {
-    const res = await request(createApp({ logger })).get("/");
+    const res = await request(app).get("/");
 
     expect(res.headers).not.toHaveProperty("x-powered-by");
   });
 
   describe("health checks", () => {
     it("reports liveness on /health", async () => {
-      const res = await request(createApp({ logger })).get("/health");
+      const res = await request(app).get("/health");
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ status: "ok" });
     });
 
     it("reports ready on /ready", async () => {
-      const res = await request(createApp({ logger })).get("/ready");
+      const res = await request(app).get("/ready");
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ status: "ok" });
     });
 
     it("returns 503 on /ready when not ready", async () => {
-      const app = createApp({ logger, isReady: () => false });
+      setReady(false);
       const res = await request(app).get("/ready");
 
       expect(res.status).toBe(503);
@@ -45,7 +47,7 @@ describe("createApp", () => {
 
   describe("error handling", () => {
     it("returns a JSON 404 for unknown routes", async () => {
-      const res = await request(createApp({ logger })).get("/nope");
+      const res = await request(app).get("/nope");
 
       expect(res.status).toBe(404);
       expect(res.body).toEqual({
@@ -54,7 +56,7 @@ describe("createApp", () => {
     });
 
     it("returns 400 for malformed JSON bodies", async () => {
-      const res = await request(createApp({ logger }))
+      const res = await request(app)
         .post("/")
         .set("content-type", "application/json")
         .send("{not json");

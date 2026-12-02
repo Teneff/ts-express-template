@@ -51,11 +51,11 @@ The app is environment-agnostic: it never reads `NODE_ENV` or branches on an env
 
 ## Endpoints
 
-| Method | Path      | Description                                                   |
-| ------ | --------- | ------------------------------------------------------------- |
-| GET    | `/`       | Hello world                                                   |
-| GET    | `/health` | Liveness — the process is up                                  |
-| GET    | `/ready`  | Readiness — `503` while shutting down or when `isReady` fails |
+| Method | Path      | Description                                                        |
+| ------ | --------- | ------------------------------------------------------------------ |
+| GET    | `/`       | Hello world                                                        |
+| GET    | `/health` | Liveness — the process is up                                       |
+| GET    | `/ready`  | Readiness — `503` while shutting down or when `isReady()` is false |
 
 Errors are returned as `{ "error": { "message": "..." } }`. Unknown routes return a `404`.
 
@@ -97,10 +97,11 @@ To add a new kind of failure, create a class in `src/errors/` following the same
 ```text
 src/
   index.ts           entry point: config, logger, server, graceful shutdown
-  app.ts             createApp() — builds the Express app (used by tests without listening)
-  config.ts          environment schema
-  logger.ts          pino setup
+  app.ts             the Express app, exported as `app` (tests use it without listening)
+  config.ts          environment schema; exports the validated `config`
+  logger.ts          exports the pino `logger`
   health.ts          /health and /ready
+  readiness.ts       readiness flag behind /ready (set to false during shutdown)
   errors/            error classes describing what went wrong
   errorHandler.ts    maps errors to HTTP responses; 404 handler
   *.test.ts          tests, colocated with sources
