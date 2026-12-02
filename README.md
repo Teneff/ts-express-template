@@ -101,7 +101,7 @@ src/
   app.ts             the Express app, exported as `app` (tests use it without listening)
   config.ts          environment schema; exports the validated `config`
   logger.ts          exports the pino `logger`
-  health.ts          /health and /ready
+  routes/            routers: /health, /ready and /
   readiness.ts       readiness flag behind /ready (set to false during shutdown)
   errors/            error classes describing what went wrong
   errorHandler.ts    maps errors to HTTP responses; 404 handler

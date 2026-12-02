@@ -1,10 +1,9 @@
 import express from "express";
 import { pinoHttp } from "pino-http";
 import { errorHandler, notFoundHandler } from "./errorHandler.ts";
-import { HEALTH_PATHS, healthRouter } from "./health.ts";
 import { config } from "./config.ts";
 import { logger } from "./logger.ts";
-import { isReady } from "./readiness.ts";
+import { HEALTH_PATHS, healthRouter, rootRouter } from "./routes/index.ts";
 
 export const app = express();
 
@@ -25,11 +24,8 @@ app.use(
 );
 app.use(express.json({ limit: config.BODY_LIMIT }));
 
-app.use(healthRouter({ isReady }));
-
-app.get("/", (_req, res) => {
-  res.send("Hello world!");
-});
+app.use(healthRouter);
+app.use(rootRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
