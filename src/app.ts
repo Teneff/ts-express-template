@@ -1,7 +1,7 @@
 import express, { type Express } from "express";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
-import { errorHandler, notFoundHandler } from "./errors.ts";
+import { errorHandler, notFoundHandler } from "./error-handler.ts";
 import { HEALTH_PATHS, healthRouter } from "./health.ts";
 
 export interface AppDependencies {

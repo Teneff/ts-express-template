@@ -57,19 +57,38 @@ The app is environment-agnostic: it never reads `NODE_ENV` or branches on an env
 | GET    | `/health` | Liveness — the process is up                                  |
 | GET    | `/ready`  | Readiness — `503` while shutting down or when `isReady` fails |
 
-Unknown routes return a JSON `404`. Errors are returned as `{ "error": { "message": "..." } }`; throw an `HttpError` (from [`src/errors.ts`](src/errors.ts)) to choose the status and message. Unexpected errors return a generic `500` and are logged with their stack.
+Errors are returned as `{ "error": { "message": "..." } }`. Unknown routes return a `404`.
+
+## Errors
+
+Throw errors that describe **what happened**, not which HTTP status to send. The error classes live in [`src/errors/`](src/errors/), and each one extends `Error`:
+
+| Error             | Status | When                                                       |
+| ----------------- | ------ | ---------------------------------------------------------- |
+| `ValidationError` | `400`  | Client input is invalid                                    |
+| `NotFoundError`   | `404`  | A requested resource doesn't exist                         |
+| `ConflictError`   | `409`  | The request conflicts with the current state of a resource |
+
+The error handler in [`src/error-handler.ts`](src/error-handler.ts) decides the response. It holds a single `statusByError` table that maps error classes to status codes:
+
+- **Mapped errors** are expected failures. Their message is sent to the client. Matching uses `instanceof`, so a subclass such as `class UserNotFoundError extends NotFoundError` gets its parent's status.
+- **Errors from Express and its body parser**, such as malformed JSON or an oversized body, keep the status they carry.
+- **Anything else** returns a generic `500`. The message is hidden from the client, and the error is logged with its stack.
+
+To add a new kind of failure, create a class in `src/errors/`, export it from `src/errors/index.ts`, and add it to `statusByError`.
 
 ## Project layout
 
 ```text
 src/
-  index.ts    entry point: config, logger, server, graceful shutdown
-  app.ts      createApp() — builds the Express app (used by tests without listening)
-  config.ts   environment schema
-  logger.ts   pino setup
-  health.ts   /health and /ready
-  errors.ts   HttpError, 404 and error handlers
-  *.test.ts   tests, colocated with sources
+  index.ts           entry point: config, logger, server, graceful shutdown
+  app.ts             createApp() — builds the Express app (used by tests without listening)
+  config.ts          environment schema
+  logger.ts          pino setup
+  health.ts          /health and /ready
+  errors/            error classes describing what went wrong
+  error-handler.ts   maps errors to HTTP responses; 404 handler
+  *.test.ts          tests, colocated with sources
 ```
 
 ### Writing TypeScript for native type stripping
