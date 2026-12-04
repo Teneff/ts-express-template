@@ -17,6 +17,26 @@ pnpm install
 pnpm dev
 ```
 
+### Local dependencies
+
+[`compose.yaml`](compose.yaml) runs the services the app depends on locally:
+
+| Service              | Address                 | Purpose                                                                                             |
+| -------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `mock-oauth2-server` | `http://localhost:9080` | OpenID Connect provider ([navikt/mock-oauth2-server](https://github.com/navikt/mock-oauth2-server)) |
+
+```sh
+docker compose up -d     # start them
+docker compose down      # stop them
+```
+
+The mock provider issues a token to any client. Each token has the `ts-express-template` audience and the provider roles `idp-admins` and `idp-users`:
+
+```sh
+curl -s -d grant_type=client_credentials -d client_id=dev -d client_secret=dev \
+  http://localhost:9080/default/token
+```
+
 ## Scripts
 
 | Script              | Description                                                              |

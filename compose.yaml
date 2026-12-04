@@ -1,0 +1,35 @@
+# Local dependencies for `pnpm dev`. Start them with `docker compose up -d`.
+services:
+  # OpenID Connect provider for local development and manual testing.
+  # Discovery: http://localhost:9080/default/.well-known/openid-configuration
+  # Token:     curl -s -d grant_type=client_credentials -d client_id=dev -d client_secret=dev \
+  #              http://localhost:9080/default/token
+  mock-oauth2-server:
+    image: ghcr.io/navikt/mock-oauth2-server:7.0.2
+    ports:
+      - "127.0.0.1:9080:8080"
+    environment:
+      # Every token from the `default` issuer gets the audience the service expects and the
+      # provider roles that OIDC_ROLE_MAPPING in .env maps to the service's own roles.
+      # `$${clientId}` is escaped from Compose; the mock server fills in the requesting client.
+      JSON_CONFIG: >-
+        {
+          "interactiveLogin": true,
+          "tokenCallbacks": [
+            {
+              "issuerId": "default",
+              "tokenExpiry": 3600,
+              "requestMappings": [
+                {
+                  "requestParam": "grant_type",
+                  "match": "*",
+                  "claims": {
+                    "sub": "$${clientId}",
+                    "aud": ["ts-express-template"],
+                    "roles": ["idp-admins", "idp-users"]
+                  }
+                }
+              ]
+            }
+          ]
+        }
