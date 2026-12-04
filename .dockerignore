@@ -3,3 +3,4 @@
 !pnpm-lock.yaml
 !src/
 src/**/*.test.ts
+src/testing/

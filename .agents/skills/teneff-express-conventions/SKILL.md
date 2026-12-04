@@ -18,6 +18,7 @@ The template repository is the canonical example of every rule here. When unsure
 - Error class: [`src/errors/ValidationError.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/errors/ValidationError.ts)
 - Error-to-status mapping: [`src/middlewares/errorHandler.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/middlewares/errorHandler.ts)
 - Router: [`src/routes/health.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/routes/health.ts)
+- Authentication middleware: [`src/middlewares/authenticate.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/middlewares/authenticate.ts), with its settings in [`src/config/oidc/`](https://github.com/Teneff/ts-express-template/blob/master/src/config/oidc/schema.ts)
 - Graceful shutdown: [`src/index.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/index.ts)
 - Logger: [`src/logger.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/logger.ts)
 - Docker image: [`Dockerfile`](https://github.com/Teneff/ts-express-template/blob/master/Dockerfile)
@@ -37,11 +38,12 @@ Node 24, TypeScript, Express 5, pino, zod, pnpm, Vitest + supertest, ESLint, Pre
 - **Defaults are the production-safe choice.** Local conveniences are opted into by values in `.env`, never by the code guessing where it runs.
 - **All configuration lives in `src/config.ts`** (or the `src/config/` directory it grows into, see [Configuration structure](#configuration-structure)): zod schemas, validated once at startup, exported as the `config` const. Invalid values fail fast with a readable message. Never read `process.env` anywhere else.
 - **Hardcoded values that could vary per deployment belong in config** (for example `BODY_LIMIT`, `SHUTDOWN_TIMEOUT_MS`), not inline in middleware.
+- **Local dependencies** (databases, identity providers...) run from `compose.yaml` with `docker compose up -d`, and `.env` points at them. Bind their ports to `127.0.0.1`.
 - **Environment files:** `.env` is committed and holds every non-secret variable. `.env.secret` is git-ignored and holds values that must not be committed. Both are loaded with `--env-file-if-exists` (`.env` first, `.env.secret` overrides it), and real environment variables win over both. The Docker image reads neither file.
 
 #### Configuration structure
 
-A new service starts with the single `src/config.ts`. Once it talks to other systems (a database, an identity provider, other services), split it into a `src/config/` directory with **one module per concern**:
+A service with only its own settings can keep a single `src/config.ts`. Once it talks to other systems (a database, an identity provider, other services), split it into a `src/config/` directory with **one module per concern**:
 
 ```text
 src/config/
@@ -53,6 +55,8 @@ src/config/
     schema.ts         its zod schema (and helpers such as list parsing)
     config.ts         parses it and builds the section
 ```
+
+The template itself uses the directory, with `app.ts` and an `oidc/` section for its identity provider.
 
 - **Each section module owns its variables.** It declares a zod schema for exactly the variables it needs, parses `process.env` with it at module scope, and exports a const named after the section (`export const mongo = {...}`). It builds that const by calling an exported `loadMongo(env)`, which the section's colocated test calls with its own environment. Its variables share a prefix (`MONGO_*`, `OAUTH_*`), except the service's own settings in `app.ts`.
 - **Sections map flat env names to the shape their consumer expects**, in camelCase: `MONGO_RETRY_READS` becomes `mongo.options.retryReads`. Where the section is handed to a library or client, check it against that library's option type with `satisfies` (`satisfies MongoClientOptions`, `satisfies JwksRsa.Options`), so a renamed or mistyped option fails `pnpm typecheck`. Fixed values that are not deployment-specific (for example a client's retry policy) may sit in the section next to the parsed ones.
@@ -87,6 +91,8 @@ src/
   routes/           routers (one module per router) + index.ts re-exports
   middlewares/      middlewares (one module per middleware) + index.ts re-exports
   errors/           error classes + index.ts re-exports
+  auth/             identity provider and role resolution, used by the authentication middleware
+  testing/          test-only helpers; excluded from coverage and the Docker image
 ```
 
 - `app.ts` contains no handlers or settings, only `app.use(...)` in order: request logger, body parser, routers, `notFoundHandler`, `errorHandler` last.
@@ -133,6 +139,9 @@ src/
 - Mount it in `src/app.ts` in front of the routers it protects, after `healthRouter`, so `/health` and `/ready` stay unauthenticated.
 - Permission checks throw `ForbiddenError` (403). Keep them in a middleware when they depend only on the route, and in the handler when they depend on the loaded resource.
 - Secrets used for verification (keys, client secrets) are settings in the configuration, with their local values in `.env.secret`.
+- The template's `authenticate` verifies OpenID Connect access tokens with `jose`. It stores `{ subject, roles, claims }` on `res.locals.auth`. `roles` are the service's own roles, mapped from the provider's by `OIDC_ROLE_MAPPING`, so check those and never provider group names. A token that is invalid is a 401. A provider whose keys can't be fetched is the service's failure, so that propagates as a 500.
+- Because `authenticate` is mounted in front of the routers it protects, unknown routes return 401 to anonymous callers and 404 only to authenticated ones. Add public routes before it in `src/app.ts`.
+- Tests don't call the provider: they sign tokens with `src/testing/oidc.ts` and stub the JWKS endpoint.
 
 #### Validating request input
 

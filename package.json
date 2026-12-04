@@ -22,7 +22,7 @@
     "test:coverage": "vitest run --coverage",
     "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test",
     "docker:build": "docker build -t ts-express-template .",
-    "docker:run": "docker run --rm -p 3000:3000 ts-express-template"
+    "docker:run": "docker run --rm -p 3000:3000 --add-host=host.docker.internal:host-gateway -e OIDC_ISSUER=http://localhost:9080/default -e OIDC_JWKS_URI=http://host.docker.internal:9080/default/jwks -e OIDC_AUDIENCE=ts-express-template -e OIDC_ROLE_MAPPING=idp-admins:admin,idp-admins:user,idp-users:user ts-express-template"
   },
   "repository": {
     "type": "git",

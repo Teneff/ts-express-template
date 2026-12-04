@@ -67,7 +67,7 @@ The app is environment-agnostic: it never reads `NODE_ENV` or branches on an env
 
 ### OpenID Connect
 
-The service accepts access tokens issued by one OpenID Connect provider (see [Authentication and authorization](#authentication-and-authorization)). Configure the provider in **one** of two ways; setting neither, or both, stops the service at startup:
+The service accepts access tokens issued by one OpenID Connect provider (see [Authentication](#authentication)). Configure the provider in **one** of two ways; setting neither, or both, stops the service at startup:
 
 - **Discovery:** set `OIDC_DISCOVERY_URL`. The service reads the issuer and JWKS URI from the provider's discovery document once at startup, and doesn't start if it can't.
 - **Explicit:** set `OIDC_ISSUER` and `OIDC_JWKS_URI`. Nothing is fetched at startup. Use it when the provider has no discovery document, or when the service reaches the provider at a different address than the one in its tokens' `iss` claim.
@@ -80,7 +80,7 @@ The service accepts access tokens issued by one OpenID Connect provider (see [Au
 | `OIDC_AUDIENCE`      |         | **Required.** Accepted `aud` values, comma-separated                                                            |
 | `OIDC_ALGORITHMS`    | `RS256` | Accepted signing algorithms, comma-separated (asymmetric only: `RS*`, `PS*`, `ES*`, `EdDSA`, `Ed25519`)         |
 | `OIDC_ROLES_CLAIM`   | `roles` | Claim holding the provider's roles: a claim name, or a dot path into nested claims such as `realm_access.roles` |
-| `OIDC_ROLE_MAPPING`  |         | Comma-separated `providerRole:appRole` pairs. Empty: provider roles are used as they are                        |
+| `OIDC_ROLE_MAPPING`  |         | Comma-separated `providerRole:appRole` pairs. Empty: provider roles are used as they are (see [Roles](#roles))  |
 
 ### Environment files
 
@@ -98,8 +98,9 @@ The Docker image reads neither file — pass variables with `docker run -e` or y
 | GET    | `/`       | Hello world                                                        |
 | GET    | `/health` | Liveness — the process is up                                       |
 | GET    | `/ready`  | Readiness — `503` while shutting down or when `isReady()` is false |
+| GET    | `/me`     | The caller's subject and roles. **Requires an access token**       |
 
-Errors are returned as `{ "error": { "message": "..." } }`. Unknown routes return a `404`. Every response carries an `X-Request-Id` header (see [Request IDs](#request-ids)).
+Every route except `/`, `/health` and `/ready` requires an access token (see [Authentication](#authentication)). Errors are returned as `{ "error": { "message": "..." } }`. Unknown routes return a `404` to authenticated callers and a `401` to everyone else, so the API's routes aren't revealed to anonymous callers. Every response carries an `X-Request-Id` header (see [Request IDs](#request-ids)).
 
 ## Errors
 
@@ -140,6 +141,46 @@ To add a new kind of failure, create a class in `src/errors/` following the same
 
 The template doesn't choose an authentication method, but it fixes where one goes. Authentication is a **middleware** in `src/middlewares/`, never code inside route handlers. It verifies the credentials, stores the result on `res.locals`, and throws `UnauthorizedError` (401) when they are missing or invalid. Checks of what an authenticated client may do throw `ForbiddenError` (403). Mount the middleware in [`src/app.ts`](src/app.ts) in front of the routers it protects, after the health routes so `/health` and `/ready` stay open to the orchestrator.
 
+## Authentication
+
+The service accepts OAuth 2.0 access tokens (JWTs) issued by one OpenID Connect provider, configured with the `OIDC_*` variables (see [OpenID Connect](#openid-connect)). Callers send them as `Authorization: Bearer <token>`.
+
+The [`authenticate`](src/middlewares/authenticate.ts) middleware is mounted in [`src/app.ts`](src/app.ts) after the public routes, so every router after it is protected. For each request it:
+
+1. Verifies the token's signature with the provider's keys ([jose](https://github.com/panva/jose) fetches them from the JWKS URI on first use and caches them).
+2. Checks that the token comes from the provider (`iss`), is meant for this service (`OIDC_AUDIENCE`), is signed with an allowed algorithm (`OIDC_ALGORITHMS`), has a subject (`sub`) and an expiry (`exp`), and hasn't expired.
+3. Stores the caller on `res.locals.auth`: `subject` (the `sub` claim), `roles` (see [Roles](#roles)) and all `claims`.
+
+A missing or invalid token is a `401` (`UnauthorizedError`). If the provider's keys can't be fetched, the request fails with a `500`, because the fault is the service's, not the caller's.
+
+In discovery mode, the provider is resolved before the server starts. If the discovery document can't be fetched, the service exits instead of running without authentication.
+
+### Roles
+
+The service has its own roles, separate from how groups are named in the provider:
+
+- `OIDC_ROLES_CLAIM` names the claim holding the provider's roles: a claim name (`roles`, or a namespaced claim such as `https://example.com/roles`), or a dot path into nested claims (`realm_access.roles`). The claim can be an array or a space- or comma-separated string. A token without it has no roles.
+- `OIDC_ROLE_MAPPING` maps provider roles to the service's roles with `providerRole:appRole` pairs, for example `idp-admins:admin,idp-admins:user,idp-users:user`. A provider role can map to several app roles. Provider roles the mapping doesn't list grant nothing.
+- Without a mapping, provider roles are used as they are.
+
+Check roles with `res.locals.auth.roles` and throw `ForbiddenError` when a role is missing: in a middleware when the check depends only on the route, in the handler when it depends on the loaded resource.
+
+### Trying it locally
+
+Start the [mock provider](#local-dependencies) and the service, then call `/me` with a token:
+
+```sh
+docker compose up -d
+pnpm dev
+
+TOKEN=$(curl -s -d grant_type=client_credentials -d client_id=dev -d client_secret=dev \
+  http://localhost:9080/default/token | node -p 'JSON.parse(require("fs").readFileSync(0)).access_token')
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/me
+# {"subject":"dev","roles":["admin","user"]}
+```
+
+Tests don't need the provider: [`src/testing/oidc.ts`](src/testing/oidc.ts) signs tokens with a key generated per test run and serves its public key in place of the JWKS endpoint.
+
 ## Request IDs
 
 Every request gets an ID, which ties together what the client sees and what the service logged:
@@ -177,10 +218,12 @@ src/
   app.ts             the Express app, exported as `app` (tests use it without listening)
   config/            environment schemas, one module per concern; index.ts exports `config`
   logger.ts          exports the pino `logger`
-  routes/            routers: /health, /ready and /
+  routes/            routers: /health, /ready, / and /me
+  auth/              OIDC provider resolution and role mapping
   readiness.ts       readiness flag behind /ready (set to false during shutdown)
   errors/            error classes describing what went wrong
-  middlewares/       request logger, body parser, 404 and error handlers
+  middlewares/       request logger, body parser, authentication, 404 and error handlers
+  testing/           test helpers (signing test tokens); not shipped in the Docker image
   *.test.ts          tests, colocated with sources
 ```
 
@@ -206,6 +249,8 @@ pnpm docker:run
 ```
 
 The [`Dockerfile`](Dockerfile) is multi-stage: it installs production dependencies in one stage and ships them with `src/` on `node:24-alpine`, with no compile step, running as the unprivileged `node` user with a `HEALTHCHECK` on `/health`. The app is started with `node src/index.ts` directly so it receives `SIGTERM` and shuts down gracefully.
+
+`pnpm docker:run` points the container at the [mock provider](#local-dependencies) in explicit mode. Tokens from the mock say `iss=http://localhost:9080/default`, but the container reaches the provider at `host.docker.internal`, so the issuer and the JWKS URI are set separately rather than discovered.
 
 ### Behind a gateway
 

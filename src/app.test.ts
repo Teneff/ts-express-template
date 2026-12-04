@@ -1,11 +1,17 @@
 import request from "supertest";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "./app.ts";
 import { setReady } from "./readiness.ts";
+import { signToken, stubJwksEndpoint } from "./testing/oidc.ts";
 
 describe("app", () => {
+  beforeEach(() => {
+    stubJwksEndpoint();
+  });
+
   afterEach(() => {
     setReady(true);
+    vi.restoreAllMocks();
   });
 
   it("responds on /", async () => {
@@ -51,9 +57,39 @@ describe("app", () => {
     });
   });
 
+  describe("/me", () => {
+    it("requires an access token", async () => {
+      const res = await request(app).get("/me");
+
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({
+        error: {
+          message: "The request lacks valid authentication credentials",
+        },
+      });
+    });
+
+    it("returns the caller's subject and mapped roles", async () => {
+      const token = await signToken({ sub: "user-1", roles: ["idp-users"] });
+
+      const res = await request(app).get("/me").auth(token, { type: "bearer" });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ subject: "user-1", roles: ["user"] });
+    });
+  });
+
   describe("error handling", () => {
-    it("returns a JSON 404 for unknown routes", async () => {
+    it("requires an access token for unknown routes", async () => {
       const res = await request(app).get("/nope");
+
+      expect(res.status).toBe(401);
+    });
+
+    it("returns a JSON 404 for unknown routes", async () => {
+      const res = await request(app)
+        .get("/nope")
+        .auth(await signToken(), { type: "bearer" });
 
       expect(res.status).toBe(404);
       expect(res.headers).toHaveProperty("x-request-id");
