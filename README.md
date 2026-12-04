@@ -53,7 +53,7 @@ curl -s -d grant_type=client_credentials -d client_id=dev -d client_secret=dev \
 
 ## Configuration
 
-All configuration comes from environment variables, validated at startup in [`src/config.ts`](src/config.ts). The process exits with a readable error if a value is invalid.
+All configuration comes from environment variables, validated at startup by the sections in [`src/config/`](src/config/), one per concern. The process exits with a readable error if a value is invalid.
 
 The app is environment-agnostic: it never reads `NODE_ENV` or branches on an environment name. Every behavior that should differ between deployments has its own setting, and the defaults are the production-safe choice.
 
@@ -158,7 +158,7 @@ The ID is generated in [`src/middlewares/requestLogger.ts`](src/middlewares/requ
 src/
   index.ts           entry point: config, logger, server, graceful shutdown
   app.ts             the Express app, exported as `app` (tests use it without listening)
-  config.ts          environment schema; exports the validated `config`
+  config/            environment schemas, one module per concern; index.ts exports `config`
   logger.ts          exports the pino `logger`
   routes/            routers: /health, /ready and /
   readiness.ts       readiness flag behind /ready (set to false during shutdown)

@@ -1,16 +1,16 @@
 import { app } from "./app.ts";
-import { config } from "./config.ts";
+import { config } from "./config/index.ts";
 import { logger } from "./logger.ts";
 import { setReady } from "./readiness.ts";
 
 let shuttingDown = false;
 
-const server = app.listen(config.PORT, (error) => {
+const server = app.listen(config.app.port, (error) => {
   if (error) {
     logger.fatal({ err: error }, "Failed to start server");
     process.exit(1);
   }
-  logger.info({ port: config.PORT }, "Server listening");
+  logger.info({ port: config.app.port }, "Server listening");
 });
 
 function shutdown(signal: NodeJS.Signals): void {
@@ -21,11 +21,11 @@ function shutdown(signal: NodeJS.Signals): void {
 
   const forceExit = setTimeout(() => {
     logger.error(
-      { timeoutMs: config.SHUTDOWN_TIMEOUT_MS },
+      { timeoutMs: config.app.shutdownTimeoutMs },
       "Graceful shutdown timed out, forcing exit",
     );
     process.exit(1);
-  }, config.SHUTDOWN_TIMEOUT_MS);
+  }, config.app.shutdownTimeoutMs);
   forceExit.unref();
 
   // Stop accepting new connections and let in-flight requests finish.

@@ -14,7 +14,7 @@ Paths below (`src/config.ts`, `src/errors/`...) are relative to the service's ro
 The template repository is the canonical example of every rule here. When unsure how a rule looks in code, read the matching file there instead of guessing:
 
 - Wiring order: [`src/app.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/app.ts)
-- Configuration schema: [`src/config.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/config.ts)
+- Configuration section: [`src/config/app.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/config/app.ts), assembled in [`src/config/index.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/config/index.ts)
 - Error class: [`src/errors/ValidationError.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/errors/ValidationError.ts)
 - Error-to-status mapping: [`src/middlewares/errorHandler.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/middlewares/errorHandler.ts)
 - Router: [`src/routes/health.ts`](https://github.com/Teneff/ts-express-template/blob/master/src/routes/health.ts)
@@ -45,7 +45,7 @@ A new service starts with the single `src/config.ts`. Once it talks to other sys
 
 ```text
 src/config/
-  index.ts          assembles the sections; default-exports `config`
+  index.ts          assembles the sections; exports `config`
   app.ts            the service's own settings (PORT, LOG_*, BODY_LIMIT...)
   mongo.ts          one module per dependency, named after it
   mailtrain.ts
@@ -54,7 +54,7 @@ src/config/
     config.ts         parses it and builds the section
 ```
 
-- **Each section module owns its variables.** It declares a zod schema for exactly the variables it needs, parses `process.env` with it at module scope, and exports a const named after the section (`export const mongo = {...}`). Its variables share a prefix (`MONGO_*`, `OAUTH_*`), except the service's own settings in `app.ts`.
+- **Each section module owns its variables.** It declares a zod schema for exactly the variables it needs, parses `process.env` with it at module scope, and exports a const named after the section (`export const mongo = {...}`). It builds that const by calling an exported `loadMongo(env)`, which the section's colocated test calls with its own environment. Its variables share a prefix (`MONGO_*`, `OAUTH_*`), except the service's own settings in `app.ts`.
 - **Sections map flat env names to the shape their consumer expects**, in camelCase: `MONGO_RETRY_READS` becomes `mongo.options.retryReads`. Where the section is handed to a library or client, check it against that library's option type with `satisfies` (`satisfies MongoClientOptions`, `satisfies JwksRsa.Options`), so a renamed or mistyped option fails `pnpm typecheck`. Fixed values that are not deployment-specific (for example a client's retry policy) may sit in the section next to the parsed ones.
 - **Parse into real types in the schema**, not at the call site: `z.coerce.number()`, `z.stringbool()`, `z.url()`, `z.enum([...])`, and a `transform` + `pipe` for comma-separated lists, with production-safe `.default(...)`s.
 - **When a schema is shared or large**, move it into its own module (`oauth/schema.ts`) and combine it where needed (`z.intersection(oauthSchema, oauthJwtSchema)`), instead of repeating variables.
@@ -81,7 +81,7 @@ src/config/
 src/
   index.ts          entry point: starts the server, handles graceful shutdown
   app.ts            wiring only: middlewares and routers, in order
-  config.ts         env schema; exports `config`
+  config/           configuration sections; index.ts exports `config`
   logger.ts         exports `logger`
   readiness.ts      readiness flag behind /ready
   routes/           routers (one module per router) + index.ts re-exports
@@ -132,7 +132,7 @@ src/
 - **Authentication is a middleware**, never code inside route handlers: a module-scope const in `src/middlewares/` that verifies credentials, stores the result on `res.locals`, and throws `UnauthorizedError` (401) when they are missing or invalid.
 - Mount it in `src/app.ts` in front of the routers it protects, after `healthRouter`, so `/health` and `/ready` stay unauthenticated.
 - Permission checks throw `ForbiddenError` (403). Keep them in a middleware when they depend only on the route, and in the handler when they depend on the loaded resource.
-- Secrets used for verification (keys, client secrets) are settings in `src/config.ts`, with their local values in `.env.secret`.
+- Secrets used for verification (keys, client secrets) are settings in the configuration, with their local values in `.env.secret`.
 
 #### Validating request input
 
@@ -178,11 +178,11 @@ src/
 
 **Add a middleware:** create `src/middlewares/<name>.ts` exporting a module-scope const, re-export from `src/middlewares/index.ts`, wire it in `src/app.ts` in the right order, add `<name>.test.ts`.
 
-**Add authentication:** create the middleware in `src/middlewares/` that throws `UnauthorizedError`, add its settings to `src/config.ts` (secrets in `.env.secret`), wire it in `src/app.ts` after `healthRouter` and before the protected routers, test both the 401 and the authenticated path, and document it in the README.
+**Add authentication:** create the middleware in `src/middlewares/` that throws `UnauthorizedError`, add its settings to a configuration section (secrets in `.env.secret`), wire it in `src/app.ts` after `healthRouter` and before the protected routers, test both the 401 and the authenticated path, and document it in the README.
 
 **Add a failure type:** create `src/errors/<ClassName>.ts` following the pattern above, export it from `src/errors/index.ts`, add one row to `statusByError`, add tests, update the README errors table.
 
-**Add a setting:** add it to the schema in `src/config.ts` (or to its section's schema in `src/config/`; a setting for a new dependency gets a new section module wired into `src/config/index.ts`) with a production-safe default, add it to `.env` if it has a sensible local value (secrets go in `.env.secret`, never in `.env`), cover it in `src/config.test.ts`, document it in the README configuration table.
+**Add a setting:** add it to the schema in `src/config.ts` (or to its section's schema in `src/config/`; a setting for a new dependency gets a new section module wired into `src/config/index.ts`) with a production-safe default, add it to `.env` if it has a sensible local value (secrets go in `.env.secret`, never in `.env`), cover it in the configuration's test (`src/config.test.ts`, or the section's `.test.ts`), document it in the README configuration table.
 
 ## Workflow
 

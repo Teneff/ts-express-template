@@ -1,4 +1,4 @@
 import express from "express";
-import { config } from "../config.ts";
+import { config } from "../config/index.ts";
 
-export const jsonBodyParser = express.json({ limit: config.BODY_LIMIT });
+export const jsonBodyParser = express.json({ limit: config.app.bodyLimit });
