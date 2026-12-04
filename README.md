@@ -65,6 +65,23 @@ The app is environment-agnostic: it never reads `NODE_ENV` or branches on an env
 | `BODY_LIMIT`          | `100kb` | Max request body size, e.g. `100kb` or `1mb`                                   |
 | `SHUTDOWN_TIMEOUT_MS` | `10000` | Max time to wait for in-flight requests on SIGTERM/SIGINT                      |
 
+### OpenID Connect
+
+The service accepts access tokens issued by one OpenID Connect provider (see [Authentication and authorization](#authentication-and-authorization)). Configure the provider in **one** of two ways; setting neither, or both, stops the service at startup:
+
+- **Discovery:** set `OIDC_DISCOVERY_URL`. The service reads the issuer and JWKS URI from the provider's discovery document once at startup, and doesn't start if it can't.
+- **Explicit:** set `OIDC_ISSUER` and `OIDC_JWKS_URI`. Nothing is fetched at startup. Use it when the provider has no discovery document, or when the service reaches the provider at a different address than the one in its tokens' `iss` claim.
+
+| Variable             | Default | Description                                                                                                     |
+| -------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `OIDC_DISCOVERY_URL` |         | URL of the provider's discovery document (`.../.well-known/openid-configuration`)                               |
+| `OIDC_ISSUER`        |         | Expected `iss` claim, instead of discovery                                                                      |
+| `OIDC_JWKS_URI`      |         | URL of the provider's signing keys, instead of discovery                                                        |
+| `OIDC_AUDIENCE`      |         | **Required.** Accepted `aud` values, comma-separated                                                            |
+| `OIDC_ALGORITHMS`    | `RS256` | Accepted signing algorithms, comma-separated (asymmetric only: `RS*`, `PS*`, `ES*`, `EdDSA`, `Ed25519`)         |
+| `OIDC_ROLES_CLAIM`   | `roles` | Claim holding the provider's roles: a claim name, or a dot path into nested claims such as `realm_access.roles` |
+| `OIDC_ROLE_MAPPING`  |         | Comma-separated `providerRole:appRole` pairs. Empty: provider roles are used as they are                        |
+
 ### Environment files
 
 `pnpm dev` and `pnpm start` load two optional files with `--env-file-if-exists`. Later sources win, and variables already set in the real environment always win over both files:
