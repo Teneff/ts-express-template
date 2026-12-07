@@ -6,7 +6,7 @@ Template for an HTTP microservice using TypeScript and Express.
 - **Framework:** Express 5
 - **Config:** environment variables validated with [zod](https://zod.dev), `.env` and `.env.secret` files via `--env-file-if-exists`
 - **Logging:** [pino](https://getpino.io) + pino-http (JSON or pretty, chosen by `LOG_FORMAT`)
-- **Tooling:** pnpm, TypeScript 7 (native compiler), ESLint (typescript-eslint, @eslint/json, @eslint/markdown), Prettier, Vitest + supertest
+- **Tooling:** pnpm, TypeScript 7 (native compiler), ESLint (typescript-eslint, @eslint/json, @eslint/markdown, Prettier through eslint-plugin-prettier), Vitest + supertest
 - **Ops:** health/readiness endpoints, graceful shutdown, multi-stage Docker image, GitHub Actions CI
 
 ## Getting started
@@ -39,17 +39,16 @@ curl -s -d grant_type=client_credentials -d client_id=dev -d client_secret=dev \
 
 ## Scripts
 
-| Script              | Description                                                              |
-| ------------------- | ------------------------------------------------------------------------ |
-| `pnpm dev`          | Run `src/index.ts` with `node --watch`, loading `.env` and `.env.secret` |
-| `pnpm start`        | Run `src/index.ts` once, loading `.env` and `.env.secret`                |
-| `pnpm typecheck`    | Type-check sources, tests and config files                               |
-| `pnpm lint`         | Lint TS, JSON and Markdown with ESLint (`lint:fix` to auto-fix)          |
-| `pnpm format`       | Format with Prettier (`format:check` to verify)                          |
-| `pnpm test`         | Run tests once (`test:watch`, `test:coverage`)                           |
-| `pnpm check`        | typecheck + lint + format check + tests — what CI runs                   |
-| `pnpm docker:build` | Build the Docker image                                                   |
-| `pnpm docker:run`   | Run the Docker image on port 3000                                        |
+| Script              | Description                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm dev`          | Run `src/index.ts` with `node --watch`, loading `.env` and `.env.secret`                      |
+| `pnpm start`        | Run `src/index.ts` once, loading `.env` and `.env.secret`                                     |
+| `pnpm typecheck`    | Type-check sources, tests and config files                                                    |
+| `pnpm lint`         | Lint and check formatting of TS, JSON and Markdown with ESLint (`lint:fix` to fix and format) |
+| `pnpm test`         | Run tests once (`test:watch`, `test:coverage`)                                                |
+| `pnpm check`        | typecheck + lint + tests — what CI runs                                                       |
+| `pnpm docker:build` | Build the Docker image                                                                        |
+| `pnpm docker:run`   | Run the Docker image on port 3000                                                             |
 
 ## Configuration
 

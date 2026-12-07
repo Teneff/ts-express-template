@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import json from "@eslint/json";
 import markdown from "@eslint/markdown";
 import vitest from "@vitest/eslint-plugin";
-import prettier from "eslint-config-prettier/flat";
+import prettierRecommended from "eslint-plugin-prettier/recommended";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
@@ -56,5 +56,7 @@ export default defineConfig(
     extends: ["markdown/recommended"],
   },
 
-  prettier,
+  // Formatting: reports Prettier differences as lint errors and fixes them with --fix.
+  // Includes eslint-config-prettier, which turns off rules that conflict with Prettier.
+  prettierRecommended,
 );

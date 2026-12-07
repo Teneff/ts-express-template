@@ -28,7 +28,7 @@ Install this skill into another project with `npx skills add Teneff/ts-express-t
 
 ## Stack
 
-Node 24, TypeScript, Express 5, pino, zod, pnpm, Vitest + supertest, ESLint, Prettier. Check `package.json` for current versions.
+Node 24, TypeScript, Express 5, pino, zod, pnpm, Vitest + supertest, ESLint with Prettier as a plugin. Check `package.json` for current versions.
 
 ## Principles
 
@@ -177,8 +177,8 @@ src/
 ### 9. Tooling and quality gate
 
 - **pnpm**, pinned by `packageManager` and run through Corepack. No other package manager.
-- **ESLint** (flat config) with typescript-eslint strict type-checked rules, `@eslint/json` and `@eslint/markdown`; **Prettier** runs separately (not as an ESLint plugin).
-- `pnpm check` = typecheck + lint + format check + tests. It is what CI runs. It must pass before you finish.
+- **ESLint** (flat config) with typescript-eslint strict type-checked rules, `@eslint/json` and `@eslint/markdown`. **Prettier** runs inside ESLint through `eslint-plugin-prettier`: formatting differences are lint errors, and `pnpm lint:fix` (or saving in VS Code) formats. There are no separate Prettier scripts; `.prettierrc` still holds Prettier's options.
+- `pnpm check` = typecheck + lint (including formatting) + tests. It is what CI runs. It must pass before you finish.
 - Markdown is linted too: give every fenced code block a language.
 
 ## Checklists
