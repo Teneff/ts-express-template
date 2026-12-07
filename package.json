@@ -54,6 +54,7 @@
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-yml": "^3.10.1",
     "pino-pretty": "^13.2.0",
     "prettier": "^3.10.1",
     "supertest": "^7.3.2",

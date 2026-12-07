@@ -177,7 +177,7 @@ src/
 ### 9. Tooling and quality gate
 
 - **pnpm**, pinned by `packageManager` and run through Corepack. No other package manager.
-- **ESLint** (flat config) with typescript-eslint strict type-checked rules, `@eslint/json` and `@eslint/markdown`. **Prettier** runs inside ESLint through `eslint-plugin-prettier`: formatting differences are lint errors, and `pnpm lint:fix` (or saving in VS Code) formats. There are no separate Prettier scripts; `.prettierrc` still holds Prettier's options.
+- **ESLint** (flat config) with typescript-eslint strict type-checked rules, `@eslint/json`, `@eslint/markdown` and `eslint-plugin-yml`. **Prettier** runs inside ESLint through `eslint-plugin-prettier`: formatting differences are lint errors, and `pnpm lint:fix` (or saving in VS Code) formats. There are no separate Prettier scripts; `.prettierrc` still holds Prettier's options.
 - `pnpm check` = typecheck + lint (including formatting) + tests. It is what CI runs. It must pass before you finish.
 - Markdown is linted too: give every fenced code block a language.
 

@@ -3,11 +3,12 @@ import json from "@eslint/json";
 import markdown from "@eslint/markdown";
 import vitest from "@vitest/eslint-plugin";
 import prettierRecommended from "eslint-plugin-prettier/recommended";
+import yml from "eslint-plugin-yml";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  globalIgnores(["coverage/"]),
+  globalIgnores(["coverage/", "pnpm-lock.yaml"]),
 
   // JavaScript / TypeScript
   {
@@ -54,6 +55,15 @@ export default defineConfig(
     plugins: { markdown },
     language: "markdown/gfm",
     extends: ["markdown/recommended"],
+  },
+
+  // YAML (layout rules off: Prettier formats it)
+  yml.configs["flat/recommended"],
+  yml.configs["flat/prettier"],
+  {
+    // Triggers without options are written as empty keys (`pull_request:`).
+    files: [".github/workflows/*.{yml,yaml}"],
+    rules: { "yml/no-empty-mapping-value": "off" },
   },
 
   // Formatting: reports Prettier differences as lint errors and fixes them with --fix.
