@@ -4,13 +4,6 @@
     "source.fixAll.eslint": "always"
   },
   "editor.formatOnSave": false,
-  "eslint.validate": [
-    "javascript",
-    "typescript",
-    "json",
-    "jsonc",
-    "markdown",
-    "yaml"
-  ],
+  "eslint.validate": ["javascript", "typescript", "json", "jsonc", "markdown", "yaml"],
   "js/ts.tsdk.path": "node_modules/@typescript/native"
 }

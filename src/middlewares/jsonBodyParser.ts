@@ -1,4 +1,5 @@
-import express from "express";
-import { config } from "../config/index.ts";
+import express from 'express'
 
-export const jsonBodyParser = express.json({ limit: config.app.bodyLimit });
+import { config } from '../config/index.ts'
+
+export const jsonBodyParser = express.json({ limit: config.app.bodyLimit })

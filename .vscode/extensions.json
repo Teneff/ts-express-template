@@ -1,7 +1,3 @@
 {
-  "recommendations": [
-    "dbaeumer.vscode-eslint",
-    "TypeScriptTeam.native-preview",
-    "vitest.explorer"
-  ]
+  "recommendations": ["dbaeumer.vscode-eslint", "TypeScriptTeam.native-preview", "vitest.explorer"]
 }

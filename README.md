@@ -107,17 +107,14 @@ Throw errors that describe **what happened**, not which HTTP status to send. The
 
 ```ts
 export class ConflictError extends Error {
-  override readonly name = "ConflictError";
+  override readonly name = 'ConflictError'
 
   constructor(options?: ErrorOptions) {
-    super(
-      "The request conflicts with the current state of a resource",
-      options,
-    );
+    super('The request conflicts with the current state of a resource', options)
   }
 }
 
-throw new ConflictError({ cause: dbError });
+throw new ConflictError({ cause: dbError })
 ```
 
 | Error               | Status | Message                                                        |

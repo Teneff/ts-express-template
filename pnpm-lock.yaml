@@ -201,6 +201,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@ianvs/prettier-plugin-sort-imports':
+        specifier: ^4.7.1
+        version: 4.7.1(prettier@3.10.1)
       '@teneff/eslint-config':
         specifier: ^1.0.0
         version: 1.0.0(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(typescript@7.0.2)(vitest@5.1.2)
@@ -228,6 +231,9 @@ importers:
       prettier:
         specifier: ^3.10.1
         version: 3.10.1
+      prettier-plugin-packagejson:
+        specifier: ^3.1.0
+        version: 3.1.0(prettier@3.10.1)
       supertest:
         specifier: ^7.3.2
         version: 7.3.2

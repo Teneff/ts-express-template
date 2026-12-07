@@ -112,13 +112,10 @@ src/
 
   ```ts
   export class ConflictError extends Error {
-    override readonly name = "ConflictError";
+    override readonly name = 'ConflictError'
 
     constructor(options?: ErrorOptions) {
-      super(
-        "The request conflicts with the current state of a resource",
-        options,
-      );
+      super('The request conflicts with the current state of a resource', options)
     }
   }
   ```
@@ -149,16 +146,16 @@ src/
 - On failure, throw `ValidationError` with the `ZodError` as its `cause`. Use the parsed data afterwards, not the raw request:
 
   ```ts
-  const createItemBody = z.object({ name: z.string().min(1) });
+  const createItemBody = z.object({ name: z.string().min(1) })
 
-  itemsRouter.post("/items", async (req, res) => {
-    const result = createItemBody.safeParse(req.body);
+  itemsRouter.post('/items', async (req, res) => {
+    const result = createItemBody.safeParse(req.body)
     if (!result.success) {
-      throw new ValidationError({ cause: result.error });
+      throw new ValidationError({ cause: result.error })
     }
-    const item = await createItem(result.data);
-    res.status(201).json(item);
-  });
+    const item = await createItem(result.data)
+    res.status(201).json(item)
+  })
   ```
 
 ### 7. Logging
@@ -177,7 +174,7 @@ src/
 ### 9. Tooling and quality gate
 
 - **pnpm**, pinned by `packageManager` and run through Corepack. No other package manager.
-- **ESLint** (flat config) from the shared [`@teneff/eslint-config`](https://www.npmjs.com/package/@teneff/eslint-config) package: `eslint.config.js` only adds global ignores to its `node()` config. It brings typescript-eslint strict type-checked rules, `@vitest/eslint-plugin`, `@eslint/json`, `@eslint/markdown` and `eslint-plugin-yml`. Change rules in the shared package; override one in `eslint.config.js`, after `node()`, only when it is specific to the service. **Prettier** runs inside ESLint through `eslint-plugin-prettier`: formatting differences are lint errors, and `pnpm lint:fix` (or saving in VS Code) formats. There are no separate Prettier scripts; `.prettierrc` still holds Prettier's options.
+- **ESLint** (flat config) from the shared [`@teneff/eslint-config`](https://www.npmjs.com/package/@teneff/eslint-config) package: `eslint.config.js` only adds global ignores to its `node()` config. It brings typescript-eslint strict type-checked rules, `@vitest/eslint-plugin`, `@eslint/json`, `@eslint/markdown` and `eslint-plugin-yml`. Change rules in the shared package; override one in `eslint.config.js`, after `node()`, only when it is specific to the service. **Prettier** runs inside ESLint through `eslint-plugin-prettier`: formatting differences are lint errors, and `pnpm lint:fix` (or saving in VS Code) formats. There are no separate Prettier scripts. `.prettierrc` points at the package's shared Prettier config (`@teneff/eslint-config/prettierrc.json`): no semicolons, single quotes, 100-character lines, sorted imports (Node built-ins, packages, then relative) and a sorted `package.json`.
 - `pnpm check` = typecheck + lint (including formatting) + tests. It is what CI runs. It must pass before you finish.
 - Markdown is linted too: give every fenced code block a language.
 

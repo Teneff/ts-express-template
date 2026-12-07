@@ -1,74 +1,69 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { resolveProvider } from "./oidcProvider.ts";
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const discoveryUrl = "https://idp.test/.well-known/openid-configuration";
+import { resolveProvider } from './oidcProvider.ts'
+
+const discoveryUrl = 'https://idp.test/.well-known/openid-configuration'
 
 function stubFetch(response: Response | Error) {
   return vi
-    .spyOn(globalThis, "fetch")
+    .spyOn(globalThis, 'fetch')
     .mockImplementation(() =>
-      response instanceof Error
-        ? Promise.reject(response)
-        : Promise.resolve(response),
-    );
+      response instanceof Error ? Promise.reject(response) : Promise.resolve(response),
+    )
 }
 
-describe("resolveProvider", () => {
+describe('resolveProvider', () => {
   afterEach(() => {
-    vi.restoreAllMocks();
-  });
+    vi.restoreAllMocks()
+  })
 
-  it("uses an explicit issuer without fetching anything", async () => {
-    const fetchSpy = stubFetch(new Error("no network"));
+  it('uses an explicit issuer without fetching anything', async () => {
+    const fetchSpy = stubFetch(new Error('no network'))
 
     const provider = await resolveProvider({
-      issuer: "https://idp.test",
-      jwksUri: "https://idp.test/jwks",
-    });
+      issuer: 'https://idp.test',
+      jwksUri: 'https://idp.test/jwks',
+    })
 
-    expect(provider.issuer).toBe("https://idp.test");
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
+    expect(provider.issuer).toBe('https://idp.test')
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
 
-  it("reads the issuer from the discovery document", async () => {
+  it('reads the issuer from the discovery document', async () => {
     const fetchSpy = stubFetch(
       Response.json({
-        issuer: "https://idp.test",
-        jwks_uri: "https://idp.test/jwks",
-        token_endpoint: "https://idp.test/token",
+        issuer: 'https://idp.test',
+        jwks_uri: 'https://idp.test/jwks',
+        token_endpoint: 'https://idp.test/token',
       }),
-    );
+    )
 
-    const provider = await resolveProvider({ discoveryUrl });
+    const provider = await resolveProvider({ discoveryUrl })
 
-    expect(provider.issuer).toBe("https://idp.test");
-    expect(fetchSpy).toHaveBeenCalledWith(discoveryUrl, expect.anything());
-  });
+    expect(provider.issuer).toBe('https://idp.test')
+    expect(fetchSpy).toHaveBeenCalledWith(discoveryUrl, expect.anything())
+  })
 
   it("fails when the discovery document can't be fetched", async () => {
-    stubFetch(new TypeError("fetch failed"));
+    stubFetch(new TypeError('fetch failed'))
 
     await expect(resolveProvider({ discoveryUrl })).rejects.toThrow(
       `Could not fetch the OIDC discovery document from ${discoveryUrl}`,
-    );
-  });
+    )
+  })
 
-  it("fails when the discovery document responds with an error", async () => {
-    stubFetch(new Response("Not Found", { status: 404 }));
+  it('fails when the discovery document responds with an error', async () => {
+    stubFetch(new Response('Not Found', { status: 404 }))
 
-    await expect(resolveProvider({ discoveryUrl })).rejects.toThrow(
-      /responded with 404/,
-    );
-  });
+    await expect(resolveProvider({ discoveryUrl })).rejects.toThrow(/responded with 404/)
+  })
 
   it.each([
-    ["is not JSON", new Response("<html>")],
-    ["lacks jwks_uri", Response.json({ issuer: "https://idp.test" })],
-  ])("fails when the discovery document %s", async (_case, response) => {
-    stubFetch(response);
+    ['is not JSON', new Response('<html>')],
+    ['lacks jwks_uri', Response.json({ issuer: 'https://idp.test' })],
+  ])('fails when the discovery document %s', async (_case, response) => {
+    stubFetch(response)
 
-    await expect(resolveProvider({ discoveryUrl })).rejects.toThrow(
-      /is invalid/,
-    );
-  });
-});
+    await expect(resolveProvider({ discoveryUrl })).rejects.toThrow(/is invalid/)
+  })
+})

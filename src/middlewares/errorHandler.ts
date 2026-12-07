@@ -1,13 +1,14 @@
-import type { ErrorRequestHandler } from "express";
+import type { ErrorRequestHandler } from 'express'
+
 import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
   ValidationError,
-} from "../errors/index.ts";
+} from '../errors/index.ts'
 
-type ErrorClass = abstract new (...args: never[]) => Error;
+type ErrorClass = abstract new (...args: never[]) => Error
 
 /**
  * Maps errors to HTTP status codes. Errors listed here are expected failures, so their
@@ -20,52 +21,38 @@ const statusByError: readonly (readonly [ErrorClass, number])[] = [
   [ForbiddenError, 403],
   [NotFoundError, 404],
   [ConflictError, 409],
-];
+]
 
-export const errorHandler: ErrorRequestHandler = (
-  err: unknown,
-  _req,
-  res,
-  next,
-) => {
+export const errorHandler: ErrorRequestHandler = (err: unknown, _req, res, next) => {
   if (res.headersSent) {
-    next(err);
-    return;
+    next(err)
+    return
   }
 
-  const { status, message } = toClientError(err);
+  const { status, message } = toClientError(err)
   if (status >= 500) {
     // pino-http picks this up and logs the request as errored, including the stack.
-    res.err = err instanceof Error ? err : new Error(String(err));
+    res.err = err instanceof Error ? err : new Error(String(err))
   }
 
-  res.status(status).json({ error: { message } });
-};
+  res.status(status).json({ error: { message } })
+}
 
 function toClientError(err: unknown): { status: number; message: string } {
   if (err instanceof Error) {
-    const mapped = statusByError.find(
-      ([ErrorType]) => err instanceof ErrorType,
-    );
+    const mapped = statusByError.find(([ErrorType]) => err instanceof ErrorType)
     if (mapped) {
-      return { status: mapped[1], message: err.message };
+      return { status: mapped[1], message: err.message }
     }
     // Errors raised by Express itself and its body parser (http-errors), e.g. malformed JSON
     // or an oversized body, carry their own status and flag client-safe messages with `expose`.
     if (isExposedHttpError(err)) {
-      return { status: err.status, message: err.message };
+      return { status: err.status, message: err.message }
     }
   }
-  return { status: 500, message: "Internal Server Error" };
+  return { status: 500, message: 'Internal Server Error' }
 }
 
-function isExposedHttpError(
-  err: Error,
-): err is Error & { status: number; expose: true } {
-  return (
-    "status" in err &&
-    typeof err.status === "number" &&
-    "expose" in err &&
-    err.expose === true
-  );
+function isExposedHttpError(err: Error): err is Error & { status: number; expose: true } {
+  return 'status' in err && typeof err.status === 'number' && 'expose' in err && err.expose === true
 }
