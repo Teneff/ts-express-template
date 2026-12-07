@@ -6,7 +6,7 @@ Template for an HTTP microservice using TypeScript and Express.
 - **Framework:** Express 5
 - **Config:** environment variables validated with [zod](https://zod.dev), `.env` and `.env.secret` files via `--env-file-if-exists`
 - **Logging:** [pino](https://getpino.io) + pino-http (JSON or pretty, chosen by `LOG_FORMAT`)
-- **Tooling:** pnpm, TypeScript 7 (native compiler), ESLint (typescript-eslint, @eslint/json, @eslint/markdown, eslint-plugin-yml, Prettier through eslint-plugin-prettier), Vitest + supertest
+- **Tooling:** pnpm, TypeScript 7 (native compiler), ESLint with the shared [@teneff/eslint-config](https://www.npmjs.com/package/@teneff/eslint-config) (typescript-eslint, @eslint/json, @eslint/markdown, eslint-plugin-yml, Prettier through eslint-plugin-prettier), Vitest + supertest
 - **Ops:** health/readiness endpoints, graceful shutdown, multi-stage Docker image, GitHub Actions CI
 
 ## Getting started
